@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A0F22"/><stop offset="1" stop-color="#1B2A52"/></linearGradient>
+<linearGradient id="photo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1F2D45"/><stop offset="1" stop-color="#2E4A7A"/></linearGradient>
+<clipPath id="sq"><rect width="512" height="512" rx="112"/></clipPath>
+<clipPath id="card"><rect x="-118" y="-96" width="236" height="176" rx="14"/></clipPath>
+</defs>
+<g clip-path="url(#sq)"><rect width="512" height="512" fill="url(#sky)"/><g fill="#DCE4FF"><circle cx="148" cy="66" r="3.5"/><circle cx="226" cy="98" r="1.8" opacity="0.6"/><circle cx="330" cy="58" r="2.6" opacity="0.85"/><circle cx="404" cy="112" r="1.6" opacity="0.55"/><circle cx="58" cy="196" r="2.2" opacity="0.7"/><circle cx="458" cy="236" r="1.8" opacity="0.6"/></g><g transform="translate(236 250) rotate(-11)"><rect x="-130" y="-108" width="260" height="216" rx="22" fill="#1F2D45" stroke="#9AA3B5" stroke-width="8"/></g>
+<g transform="translate(270 266) rotate(7)">
+<rect x="-130" y="-108" width="260" height="216" rx="22" fill="#F2F5FC"/>
+<g clip-path="url(#card)">
+<rect x="-118" y="-96" width="236" height="176" fill="url(#photo)"/>
+<circle cx="60" cy="-48" r="22" fill="#F2F5FC"/>
+<path d="M-118 40 L-70 0 L-30 24 L20 -26 L70 20 L118 -6 V80 H-118 Z" fill="#3D9BFF" opacity="0.8"/>
+<path d="M-118 66 L-50 36 L10 60 L70 32 L118 54 V80 H-118 Z" fill="#0A1024"/>
+</g></g></g>
+</svg>
