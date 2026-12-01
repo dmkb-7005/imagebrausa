@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Xpence night tokens (design system tokens.css) */
-:root{--bg:#1A1F2B;--surface:#232A39;--surface-2:#2A3242;--glass:rgba(35,42,57,.72);--glass-border:rgba(255,255,255,.06);--info-bg:#1F2D45;--border:#343D50;--border-dashed:#4A5468;--text:#E6EAF2;--text-2:#B4BCCA;--muted:#9AA3B5;--faint:#6B7488;--accent:#3D9BFF;--on-accent:#0B1A2E;--danger:#FF8A90;--danger-bg:#2A2430;--danger-border:#5A3038;--danger-badge-bg:#3A2328;--scrim:rgba(5,8,14,.6);--scrim-strong:rgba(5,8,14,.7);--dialog-border:rgba(61,155,255,.45);--hover:rgba(255,255,255,.04);--ridge-mid:#1C2436;--ridge-far:rgba(61,155,255,.07);--ridge-middle:rgba(138,140,242,.08);--ridge-near:rgba(20,25,37,.9);--nav-bg:rgba(20,25,37,.86);--snackbar-bg:#2E3647;--shadow-snackbar:0 6px 20px rgba(0,0,0,.45);--shadow-dialog:0 16px 48px rgba(0,0,0,.55);
+:root{--bg:#1A1F2B;--surface:#232A39;--surface-2:#2A3242;--glass:rgba(35,42,57,.72);--glass-border:rgba(255,255,255,.06);--info-bg:#1F2D45;--border:#343D50;--border-dashed:#4A5468;--text:#E6EAF2;--text-2:#B4BCCA;--muted:#9AA3B5;--faint:#6B7488;--accent:#3D9BFF;--on-accent:#0B1A2E;--danger:#FF8A90;--warn:#F2B34B;--warn-bg:#3A3222;--danger-bg:#2A2430;--danger-border:#5A3038;--danger-badge-bg:#3A2328;--scrim:rgba(5,8,14,.6);--scrim-strong:rgba(5,8,14,.7);--dialog-border:rgba(61,155,255,.45);--hover:rgba(255,255,255,.04);--ridge-mid:#1C2436;--ridge-far:rgba(61,155,255,.07);--ridge-middle:rgba(138,140,242,.08);--ridge-near:rgba(20,25,37,.9);--nav-bg:rgba(20,25,37,.86);--snackbar-bg:#2E3647;--shadow-snackbar:0 6px 20px rgba(0,0,0,.45);--shadow-dialog:0 16px 48px rgba(0,0,0,.55);
 --space-chip:6px;--space-stack:10px;--space-section:14px;--space-margin:16px;--space-pane:24px;--radius-key:14px;--radius-chip:22px;--radius-card:20px;--radius-sheet:24px;--radius-button:28px;--radius-pill:999px;--touch-min:48px;--header-h:56px;--button-h:56px;--chip-h:40px;--sticky-h:40px;--row-h:56px;--icon:24px;--content-max:560px;--dialog-max:360px;--rail-w:88px;--nav-item-h:64px;--blur-glass:18px;
 --font-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--font-figures:"Space Grotesk",Inter,system-ui,sans-serif;color-scheme:dark;
 /* app setting "count-badge" (Settings › Count badge colour), default highlight-05 */
@@ -55,7 +55,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans
 .xn-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:var(--touch-min);height:var(--touch-min);border:0;border-radius:24px;background:none;color:var(--text);cursor:pointer;flex:none}
 .xn-scrim-strong{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--scrim-strong)}
 .xn-dialog{width:100%;max-width:var(--dialog-max);padding:24px 20px 20px;border-radius:var(--radius-sheet);background:var(--surface);border:1px solid var(--dialog-border);box-shadow:var(--shadow-dialog);text-align:center}
-.xn-icon-circle{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto;border-radius:26px;background:var(--danger-badge-bg);color:var(--danger)}
+.xn-icon-circle{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto;border-radius:26px;background:var(--info-bg);color:var(--accent)}.xn-icon-circle.danger{background:var(--danger-badge-bg);color:var(--danger)}
 .xn-dialog h2{margin:14px 0 0;font:600 20px/26px var(--font-sans)}
 .xn-dialog p{margin:8px 0 0;font:400 14px/20px var(--font-sans);color:var(--text-2)}
 .xn-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
@@ -135,11 +135,33 @@ button:disabled{opacity:.38;cursor:default}
 .panel .scroll{position:relative;flex:1;padding-top:0}
 .sec{margin:22px 0 8px;font:500 13px/18px var(--font-sans);color:var(--muted);display:flex;align-items:center;gap:10px}
 .sw{width:18px;height:18px;border-radius:9px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.viewer{position:fixed;inset:0;z-index:60;background:rgba(5,8,14,.96);display:flex;flex-direction:column}
-.viewer .vimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-.viewer img{max-width:100%;max-height:100%;object-fit:contain}
-.viewer .vcap{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));font:400 14px/20px var(--font-sans);color:var(--text-2)}
-.viewer .vtop{display:flex;justify-content:flex-end;padding:calc(4px + env(safe-area-inset-top,0px)) 4px 0}
+.viewer{position:fixed;inset:0;z-index:60;background:#05080e;overscroll-behavior:none;touch-action:none;user-select:none}
+.vstage{position:absolute;inset:0;overflow:hidden;touch-action:none}
+.vstage img{position:absolute;left:0;top:0;max-width:none;transform-origin:center;-webkit-user-drag:none;will-change:transform}
+.vstage img.anim{transition:transform .22s ease,opacity .15s}
+.vstage img.fade{opacity:0}
+.vtop{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top,0px)) 4px 12px 16px;background:linear-gradient(rgba(5,8,14,.75),transparent);transition:opacity .2s}
+.vpos{flex:1;font:600 14px/20px var(--font-figures);font-variant-numeric:tabular-nums;color:var(--text-2)}
+.vtop .xn-icon-btn{background:rgba(35,42,57,.6)}
+.vtop .xn-icon-btn[aria-pressed="true"]{background:var(--info-bg);color:var(--accent)}
+.vcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:28px 12px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(5,8,14,.85));transition:opacity .2s}
+.vchips{display:flex;flex-wrap:wrap;gap:6px}
+.vchip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border-radius:var(--radius-pill);background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(var(--blur-glass));backdrop-filter:blur(var(--blur-glass));font:500 13px/18px var(--font-sans);color:var(--text);max-width:100%}
+.vchip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vchip .xn-ico{width:14px;height:14px;color:var(--muted)}
+.vchip.fig>span{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
+.vchip.warn{background:var(--warn-bg);color:var(--warn)}.vchip.warn .xn-ico{color:var(--warn)}
+.vhint{margin-top:8px;font:500 12px/16px var(--font-sans);color:var(--muted)}
+.viewer.bare .vtop,.viewer.bare .vcap{opacity:0;pointer-events:none}
+.about{display:flex;flex-direction:column;padding:6px 16px 16px;border-radius:var(--radius-card)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;line-height:20px;border-bottom:1px solid var(--glass-border)}
+.kv .k{color:var(--muted);flex:none}.kv .v{text-align:right;min-width:0;overflow-wrap:anywhere}.kv .num{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
+.alinks{display:flex;flex-wrap:wrap;gap:16px;margin-top:4px}
+.alinks a{height:44px;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-decoration:none;color:var(--accent)}
+.alinks .xn-ico{width:16px;height:16px}
+.dl{margin:16px 0 0;text-align:left;border-top:1px solid var(--glass-border)}
+.dl .kv{font-size:13px}
+.dfoot{margin:12px 0 0;font:400 12px/16px var(--font-sans);color:var(--muted)}
 /* Filter drawer (design F1–F3) */
 .xn-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim)}
 .xn-sheet{width:100%;max-width:640px;max-height:min(700px,92dvh);display:flex;flex-direction:column;background:var(--surface);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -258,6 +280,15 @@ button:disabled{opacity:.38;cursor:default}
         <div class="xn-note" style="margin-top:14px"><i class="i-info"></i><div>Smaller files and unticked types are left out, so icons, stickers and GIFs stay out of your photos. Changes apply straight away.</div></div>
         <p class="sec">Count badge colour <span class="cb" style="position:static" aria-hidden="true">1.2k</span></p>
         <div class="xn-chips" id="badgeChips"></div>
+        <p class="sec">About this version</p>
+        <div class="about xn-glass">
+          <div class="kv"><span class="k">Version</span><span class="v num" id="abVersion"></span></div>
+          <div class="kv"><span class="k">Commit</span><span class="v" id="abCommit"></span></div>
+          <div class="kv"><span class="k">Deployed</span><span class="v" id="abDeployed"></span></div>
+          <div class="kv"><span class="k">By</span><span class="v" id="abBy"></span></div>
+          <div class="alinks" id="abLinks"></div>
+          <button class="xn-btn xn-btn-secondary" id="checkUpd" style="margin-top:6px"></button>
+        </div>
         <div class="pad-bottom" style="height:40px"></div>
       </div></div>
     </section>
@@ -268,7 +299,7 @@ button:disabled{opacity:.38;cursor:default}
     <a href="#map" data-tab="map"><span class="xn-nav-pill"><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg></span><span class="xn-nav-label">Map</span></a>
     <a href="#folders" data-tab="folders"><span class="xn-nav-pill"><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span class="xn-nav-label">Folders</span></a>
     <a href="#filter" data-tab="filter" id="navFilter"><span class="xn-nav-pill" style="position:relative"><span class="nbadge" id="fBadge" hidden></span><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg></span><span class="xn-nav-label">Filter</span></a>
-    <a href="#settings" data-tab="settings"><span class="xn-nav-pill"><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span><span class="xn-nav-label">Settings</span></a>
+    <a href="#settings" data-tab="settings"><span class="xn-nav-pill"><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span><span class="xn-nav-label">Settings</span></a>
   </nav>
 </div>
 
@@ -305,16 +336,37 @@ button:disabled{opacity:.38;cursor:default}
 
 <div class="xn-scrim-strong" id="confirm" hidden>
   <div class="xn-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
-    <div class="xn-icon-circle" id="cIco"></div>
+    <div class="xn-icon-circle danger" id="cIco"></div>
     <h2 id="cTitle"></h2><p id="cText"></p>
     <div class="xn-dialog-actions"><button class="xn-btn xn-btn-secondary" id="cNo">Cancel</button><button class="xn-btn xn-btn-danger" id="cYes">Remove</button></div>
   </div>
 </div>
 
+<div class="xn-scrim-strong" id="reDlg" hidden>
+  <div class="xn-dialog" role="alertdialog" aria-modal="true" aria-labelledby="reTitle" aria-describedby="reText">
+    <div class="xn-icon-circle" id="reIco"></div>
+    <h2 id="reTitle">Look for new photos?</h2>
+    <p id="reText"></p>
+    <div class="xn-dialog-actions"><button class="xn-btn xn-btn-secondary" id="reNo">Not now</button><button class="xn-btn xn-btn-primary" id="reYes">Allow</button></div>
+  </div>
+</div>
+
+<div class="xn-scrim-strong" id="updDlg" hidden>
+  <div class="xn-dialog" role="alertdialog" aria-modal="true" aria-labelledby="updTitle" aria-describedby="updText">
+    <div class="xn-icon-circle" id="updIco"></div>
+    <h2 id="updTitle">Update available</h2>
+    <p id="updText">Only update if you recognise this change.</p>
+    <div class="dl" id="updDetails"></div>
+    <div class="alinks" id="updLinks" style="justify-content:center"></div>
+    <div class="xn-dialog-actions"><button class="xn-btn xn-btn-secondary" id="updNo">Later</button><button class="xn-btn xn-btn-primary" id="updYes">Update now</button></div>
+    <p class="dfoot">Updating reloads the app. Your photos, previews and settings stay.</p>
+  </div>
+</div>
+
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
-  <div class="vtop"><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
-  <div class="vimg"><img id="vImg" alt=""></div>
-  <div class="vcap" id="vCap"></div>
+  <div class="vstage" id="vStage"><img id="vImg" alt="" draggable="false"></div>
+  <div class="vtop"><span class="vpos" id="vPos"></span><button class="xn-icon-btn" id="vRot" aria-pressed="false"></button><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
+  <div class="vcap"><div class="vchips" id="vChips"></div><div class="vhint" id="vHint">Swipe up for the next photo, down for the previous one. Double-tap or pinch to zoom.</div></div>
 </div>
 
 <div class="xn-snackbar-dock" hidden id="snackDock"><div class="xn-snackbar" role="status" id="snack"></div></div>
@@ -338,10 +390,18 @@ const P = {
   zoomOut: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M8 11h6"/>',
   cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   left: '<path d="M15 6l-6 6 6 6"/>', right: '<path d="M9 6l6 6-6 6"/>',
-  photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>'
+  photos: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',
+  weight: '<path d="M4 20h16l-2-11H6z"/><circle cx="12" cy="6" r="2.5"/>',
+  dims: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  rotate: '<rect x="4" y="9" width="16" height="10" rx="2"/><path d="M8 5.5A7 7 0 0 1 17 6M17 3v3h-3"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>'
 };
 const ico = (n, size) => `<svg class="xn-ico" viewBox="0 0 24 24" ${size ? `style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[n]}</svg>`;
-$('vClose').innerHTML = ico('close', 20);
+$('vClose').innerHTML = ico('close', 20); $('vRot').innerHTML = ico('rotate', 22); $('reIco').innerHTML = ico('folder'); $('updIco').innerHTML = ico('upload'); $('checkUpd').innerHTML = ico('refresh', 20) + 'Check for updates';
 $('addFolder').innerHTML = ico('plus') + 'Add folder';
 $('rescan').innerHTML = ico('refresh') + 'Check for new photos';
 $('cIco').innerHTML = ico('trash');
@@ -523,7 +583,7 @@ class VGrid {
 }
 const calGridV = new VGrid($('calScroll'), $('calCanvas'), $('calFloat'));
 const mapGridV = new VGrid($('mpScroll'), $('mpCanvas'), $('mpFloat'));
-for (const c of [$('calCanvas'), $('mpCanvas')]) c.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openViewer(t.dataset.k); });
+for (const [c, g] of [[$('calCanvas'), calGridV], [$('mpCanvas'), mapGridV]]) c.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openViewer(t.dataset.k, g.list); });
 
 /* ---------- index for the calendar ---------- */
 let dayMap = new Map(), monthCnt = new Map(), yearCnt = new Map(), firstDay = null;
@@ -588,7 +648,7 @@ function calGridHtml() {
     const mx = Math.max(1, ...items.map(x => x[1]));
     h = '<div class="g4">' + items.map(([y, c]) => {
       const out = y < y0 || y > y0 + 9, fut = mk(y, 0, 1) > END;
-      return `<button ${tileAttrs('year', mk(y, 0, 1), `${y}, ${c} photos. Tap to zoom in, double-tap to view photos`)} style="height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;color:${out ? '#9AA3B5' : '#E6EAF2'};background:${heat(c, mx, out, fut)};border:${border(fut)}">
+      return `<button ${tileAttrs('year', mk(y, 0, 1), `${y}, ${c} photos. Tap to view photos, double-tap to zoom in`)} style="height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;color:${out ? '#9AA3B5' : '#E6EAF2'};background:${heat(c, mx, out, fut)};border:${border(fut)}">
         <span class="xn-fig" style="font:600 18px/24px var(--font-figures)">${y}</span>${y === Y(END) ? '<span style="width:5px;height:5px;border-radius:3px;background:#3D9BFF;margin-top:3px"></span>' : ''}${badge(c, true)}</button>`;
     }).join('') + '</div>';
   } else if (lv === 'year') {
@@ -597,7 +657,7 @@ function calGridHtml() {
       const c = monthCnt.get(y * 12 + m) || 0, a = mk(y, m, 1), b = mk(y, m + 1, 0); let dots = '';
       for (let i = 0; i < (a.getDay() + 6) % 7; i++) dots += '<i></i>';
       for (let x = a; x <= b; x = addDays(x, 1)) { const v = cntDay(x); dots += `<i style="background:${x > END ? 'transparent;box-shadow:inset 0 0 0 1px #343D50' : v ? `rgba(61,155,255,${Math.min(0.95, 0.18 + v / 60).toFixed(2)})` : '#2A3242'}"></i>`; }
-      return `<button ${tileAttrs('month', a, `${name} ${y}, ${c} photos. Tap to zoom in, double-tap to view photos`)} style="display:flex;flex-direction:column;align-items:flex-start;padding:12px 10px 10px;border-radius:16px;text-align:left;background:rgba(35,42,57,.72);border:1px solid rgba(255,255,255,.06)">
+      return `<button ${tileAttrs('month', a, `${name} ${y}, ${c} photos. Tap to view photos, double-tap to zoom in`)} style="display:flex;flex-direction:column;align-items:flex-start;padding:12px 10px 10px;border-radius:16px;text-align:left;background:rgba(35,42,57,.72);border:1px solid rgba(255,255,255,.06)">
         <span style="font:600 14px/20px var(--font-sans)">${MS[m]}</span><span class="dots" aria-hidden="true">${dots}</span>${badge(c, true)}</button>`;
     }).join('') + '</div>';
   } else if (lv === 'month') {
@@ -605,7 +665,7 @@ function calGridHtml() {
     h = '<div class="wkrow wkhead"><span>Wk</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div style="display:flex;flex-direction:column;gap:3px">';
     for (let w = mondayOf(t); w <= r[1]; w = addDays(w, 7)) {
       const wc = sumDays(w, addDays(w, 6));
-      h += `<div class="wkrow"><button ${tileAttrs('week', w, `Week ${isoWeek(w)}, ${wc} photos. Tap to zoom in, double-tap to view photos`)} style="height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 0 6px 6px;border-radius:10px;background:#2A3242;border:1px solid rgba(255,255,255,.06)">
+      h += `<div class="wkrow"><button ${tileAttrs('week', w, `Week ${isoWeek(w)}, ${wc} photos. Tap to view photos, double-tap to zoom in`)} style="height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:0 0 6px 6px;border-radius:10px;background:#2A3242;border:1px solid rgba(255,255,255,.06)">
         <span style="font:500 10px/12px var(--font-sans);color:#9AA3B5">WK</span><span class="xn-fig" style="font:600 15px/18px var(--font-figures)">${isoWeek(w)}</span>${badge(wc, false)}</button>`;
       for (let i = 0; i < 7; i++) {
         const x = addDays(w, i), c = cntDay(x), inM = x >= r[0] && x <= r[1], fut = x > END;
@@ -659,14 +719,14 @@ function calRender(was) {
     $('calScroll').scrollTop = keep;
   }
 }
-// single tap = zoom in, double tap = view photos; a day opens its photos straight away
+// single tap = view photos, double tap = zoom in; a day opens its photos straight away
 let tapT = null, tapEl = null;
 $('calGrid').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return;
   const lv = b.dataset.go, t = new Date(+b.dataset.t);
   if (lv === 'day') { clearTimeout(tapT); tapT = null; setCal('day', t, true); return; }
-  if (tapT && tapEl === b) { clearTimeout(tapT); tapT = null; setCal(lv, t, true); }
-  else { clearTimeout(tapT); tapEl = b; tapT = setTimeout(() => { tapT = null; setCal(lv, t, false); }, 260); }
+  if (tapT && tapEl === b) { clearTimeout(tapT); tapT = null; setCal(lv, t, false); }
+  else { clearTimeout(tapT); tapEl = b; tapT = setTimeout(() => { tapT = null; setCal(lv, t, true); }, 260); }
 });
 $('cbOut').onclick = () => { const p = parentOf(cal.lv, cal.t); if (p) setCal(p[0], p[1], false); };
 $('cbBack').onclick = () => { if (cal.lv === 'day') { const p = parentOf('day', cal.t); setCal(p[0], p[1], false); } else setCal(cal.lv, cal.t, false); };
@@ -737,7 +797,7 @@ function syncMarkers() {
       el.setAttribute('aria-label', cl ? `${n} photos here. Tap to see them` : 'Photo. Tap to open');
       const im = document.createElement('img'); im.alt = ''; useThumb(im, cl ? keyByTaken.get(p.newest) : p.k); el.append(im);
       if (cl) { const b = document.createElement('span'); b.className = 'cb'; b.textContent = short(n); el.append(b); }
-      el.addEventListener('click', ev => { ev.stopPropagation(); cl ? openCluster(p.cluster_id, n) : openViewer(p.k); });
+      el.addEventListener('click', ev => { ev.stopPropagation(); cl ? openCluster(p.cluster_id, n) : openViewer(p.k, [all.get(p.k)].filter(Boolean)); });
       markers.set(id, new maplibregl.Marker({element: el}).setLngLat(f.geometry.coordinates).addTo(map));
     }
   }
@@ -769,7 +829,7 @@ const line = t => slots.forEach(s => { s.line.textContent = t || ''; s.line.hidd
 const showReconnect = on => slots.forEach(s => s.reconnect.hidden = !on);
 
 /* ---------- scanning folders ---------- */
-let scanning = false;
+let scanning = false, scanAgain = false;
 async function scanAll() {
   if (scanning) return; scanning = true;
   let files = 0;
@@ -791,6 +851,7 @@ async function scanAll() {
     if (puts.length || dels.length) await bulk(puts, dels);
   }
   scanning = false; line(''); rebuildView(); startImport();
+  if (scanAgain) { scanAgain = false; scanAll(); }
 }
 
 /* ---------- importing: whole file once, 4 at a time ---------- */
@@ -856,18 +917,127 @@ function rebuildView() {
 }
 
 /* ---------- viewer ---------- */
-let vUrl = null;
-async function openViewer(key) {
-  const r = all.get(key); if (!r) return;
-  $('vImg').src = urls.get(r.key) || ''; $('viewer').hidden = false; $('vClose').focus();
-  const f = folderById(r.folderId);
-  const bits = [new Date(r.taken).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}), fmtB(r.size), r.model, `${f ? f.name : ''}/${r.path}`].filter(Boolean);
-  $('vCap').textContent = bits.join(' · ') + (r.dateFrom === 'file' ? ' · date from file, not camera' : '');
-  if (r.h && f?.granted) { try { const file = await r.h.getFile(); if ($('viewer').hidden) return; if (vUrl) URL.revokeObjectURL(vUrl); vUrl = URL.createObjectURL(file); $('vImg').src = vUrl; } catch (e) {} }
-  else $('vCap').textContent += ' · Reconnect your folders to see it full size.';
+/* ---------- full-size viewer: chips, rotate-to-fit, swipe, photo-only zoom ---------- */
+let vList = [], vIdx = 0, vUrl = null, vRot = false, vS = 1, vTx = 0, vTy = 0, vAR = 4 / 3, vBox = {w: 0, h: 0}, vHist = false, vSeq = 0;
+try { vRot = localStorage.getItem('photos-rot') === '1'; } catch (e) {}
+const vImg = $('vImg'), vStage = $('vStage');
+function openViewer(key, list) {
+  vList = list && list.length ? list : view; vIdx = Math.max(0, vList.findIndex(r => r.key === key));
+  $('viewer').hidden = false; $('viewer').classList.remove('bare');
+  if (!vHist) { history.pushState({viewer: 1}, ''); vHist = true; }
+  showPhoto(0); $('vClose').focus();
 }
-function closeViewer() { $('viewer').hidden = true; $('vImg').removeAttribute('src'); if (vUrl) { URL.revokeObjectURL(vUrl); vUrl = null; } }
-$('vClose').onclick = closeViewer; $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer' || e.target.classList.contains('vimg')) closeViewer(); });
+function closeViewer() { if (vHist) history.back(); else hideViewer(); }
+function hideViewer() { $('viewer').hidden = true; vImg.removeAttribute('src'); if (vUrl) { URL.revokeObjectURL(vUrl); vUrl = null; } }
+window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
+const vchip = (icon, text, cls = '') => `<span class="vchip ${cls}">${ico(icon)}<span>${esc(text)}</span></span>`;
+function chipsFor(r, dims) {
+  const d = new Date(r.taken), f = folderById(r.folderId);
+  return [vchip('cal', dayLabel(d)), vchip('clock', d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), 'fig'),
+    vchip('weight', fmtB(r.size || 0), 'fig'), dims ? vchip('dims', `${dims[0]} × ${dims[1]}`, 'fig') : '',
+    r.model ? vchip('camera', r.model) : '', vchip('folder', folderLabel(r)), vchip('file', r.name),
+    r.dateFrom === 'file' ? vchip('warn', 'Date from file, not camera', 'warn') : '',
+    !(r.h && f?.granted) ? vchip('info', 'Preview only. Reconnect folders for full size', 'warn') : ''].join('');
+}
+async function showPhoto(dir) {
+  const r = vList[vIdx]; if (!r) return;
+  const seq = ++vSeq;
+  vS = 1; vTx = 0; vTy = 0; vImg.classList.remove('anim');
+  $('vPos').textContent = `${fmtN(vIdx + 1)} of ${fmtN(vList.length)}`;
+  $('vChips').innerHTML = chipsFor(r);
+  $('vRot').setAttribute('aria-pressed', vRot); $('vRot').setAttribute('aria-label', vRot ? 'Rotate back' : 'Rotate to fill the screen');
+  if (vUrl) { URL.revokeObjectURL(vUrl); vUrl = null; }
+  const thumb = urls.get(r.key);
+  if (thumb) vImg.src = thumb;
+  else { try { const b = await reqP((await db()).transaction('thumbs').objectStore('thumbs').get(r.key)); if (b && seq === vSeq) { const u = URL.createObjectURL(b); urls.set(r.key, u); vImg.src = u; } } catch (e) {} }
+  if (dir) { vImg.classList.add('fade'); requestAnimationFrame(() => requestAnimationFrame(() => { vImg.classList.add('anim'); vImg.classList.remove('fade'); })); }
+  else applyT();
+  const f = folderById(r.folderId);
+  if (r.h && f?.granted) {
+    try {
+      const file = await r.h.getFile(); if (seq !== vSeq || $('viewer').hidden) return;
+      const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { if (seq !== vSeq) { URL.revokeObjectURL(u); return; } vUrl = u; vImg.src = u; $('vChips').innerHTML = chipsFor(r, [im.naturalWidth, im.naturalHeight]); };
+      im.src = u;
+    } catch (e) {}
+  }
+}
+vImg.addEventListener('load', () => { if (vImg.naturalWidth) { vAR = vImg.naturalWidth / vImg.naturalHeight; fitImg(); } });
+function fitImg() {
+  const cw = vStage.clientWidth, ch = vStage.clientHeight; if (!cw) return;
+  const k = vRot ? Math.min(cw, ch / vAR) : Math.min(cw / vAR, ch);   // the photo's short side; turned, it must fit across the screen
+  const w = vAR * k, h = k; vBox = {w: vRot ? h : w, h: vRot ? w : h};
+  Object.assign(vImg.style, {width: w + 'px', height: h + 'px', left: (cw - w) / 2 + 'px', top: (ch - h) / 2 + 'px'});
+  applyT();
+}
+function clampT() {
+  const cw = vStage.clientWidth, ch = vStage.clientHeight;
+  const mx = Math.max(0, (vBox.w * vS - cw) / 2), my = Math.max(0, (vBox.h * vS - ch) / 2);
+  vTx = Math.max(-mx, Math.min(mx, vTx)); if (vS > 1.01) vTy = Math.max(-my, Math.min(my, vTy));
+}
+function applyT() { vImg.style.transform = `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`; }
+new ResizeObserver(() => { if (!$('viewer').hidden) fitImg(); }).observe(vStage);
+$('vRot').onclick = () => { vRot = !vRot; try { localStorage.setItem('photos-rot', vRot ? '1' : '0'); } catch (e) {} vS = 1; vTx = vTy = 0; vImg.classList.add('anim'); fitImg(); $('vRot').setAttribute('aria-pressed', vRot); $('vRot').setAttribute('aria-label', vRot ? 'Rotate back' : 'Rotate to fill the screen'); };
+$('vClose').onclick = closeViewer;
+function goPhoto(dir) {
+  const n = vIdx + dir;
+  vImg.classList.add('anim');
+  if (n < 0 || n >= vList.length) { vTy = 0; applyT(); snack(n < 0 ? 'This is the first photo.' : 'This is the last photo.'); return; }
+  vIdx = n; showPhoto(dir);
+}
+// gestures: one finger = swipe (or pan when zoomed), two fingers = pinch; double-tap = zoom; single tap = show/hide the bars
+const pts = new Map(); let g = null, lastTap = 0, lastXY = null, tapT2 = null;
+const rel = (x, y) => { const b = vStage.getBoundingClientRect(); return {x: x - b.left - b.width / 2, y: y - b.top - b.height / 2}; };
+vStage.addEventListener('pointerdown', e => {
+  try { vStage.setPointerCapture(e.pointerId); } catch (err) {}
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); vImg.classList.remove('anim');
+  if (pts.size === 1) g = {mode: 'one', x0: e.clientX, y0: e.clientY, tx0: vTx, ty0: vTy, t0: Date.now(), moved: false};
+  else if (pts.size === 2) {
+    const [a, b] = [...pts.values()], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+    g = {mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: vS, q: {x: (m.x - vTx) / vS, y: (m.y - vTy) / vS}};
+  }
+});
+vStage.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId) || !g) return; pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (g.mode === 'pinch' && pts.size >= 2) {
+    const [a, b] = [...pts.values()], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
+    vS = Math.max(1, Math.min(6, g.s0 * Math.hypot(a.x - b.x, a.y - b.y) / g.d0));
+    vTx = m.x - vS * g.q.x; vTy = m.y - vS * g.q.y; clampT(); applyT();
+  } else if (g.mode === 'one') {
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
+    if (Math.abs(dx) + Math.abs(dy) > 10) g.moved = true;
+    if (vS > 1.01) { vTx = g.tx0 + dx; vTy = g.ty0 + dy; clampT(); } else vTy = dy * 0.6;
+    applyT();
+  }
+});
+function endPointer(e, cancel) {
+  if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
+  if (!g) return;
+  if (g.mode === 'pinch') {
+    if (pts.size === 1) { const [p] = [...pts.values()]; g = {mode: 'one', x0: p.x, y0: p.y, tx0: vTx, ty0: vTy, t0: 0, moved: true}; }
+    else if (!pts.size) { if (vS < 1.05) { vS = 1; vTx = vTy = 0; vImg.classList.add('anim'); applyT(); } g = null; }
+    return;
+  }
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0, wasZoomed = vS > 1.01;
+  const moved = g.moved || Math.abs(dx) + Math.abs(dy) > 10, quick = Date.now() - g.t0 < 300; g = null;
+  if (cancel) { if (!wasZoomed) { vTy = 0; vImg.classList.add('anim'); applyT(); } return; }
+  if (!wasZoomed && moved) {
+    if (Math.abs(dy) > 70 && Math.abs(dy) > Math.abs(dx)) goPhoto(dy < 0 ? 1 : -1);
+    else { vTy = 0; vImg.classList.add('anim'); applyT(); }
+    return;
+  }
+  if (moved || !quick) return;
+  const now = Date.now(), here = {x: e.clientX, y: e.clientY};
+  if (now - lastTap < 300 && lastXY && Math.hypot(here.x - lastXY.x, here.y - lastXY.y) < 40) {
+    clearTimeout(tapT2); lastTap = 0; vImg.classList.add('anim');
+    if (vS > 1.01) { vS = 1; vTx = vTy = 0; } else { const m = rel(here.x, here.y); vS = 2.5; vTx = m.x * (1 - vS); vTy = m.y * (1 - vS); clampT(); }
+    applyT();
+  } else { lastTap = now; lastXY = here; clearTimeout(tapT2); tapT2 = setTimeout(() => $('viewer').classList.toggle('bare'), 300); }
+}
+vStage.addEventListener('pointerup', e => endPointer(e, false));
+vStage.addEventListener('pointercancel', e => endPointer(e, true));
+vStage.addEventListener('wheel', e => { e.preventDefault(); const m = rel(e.clientX, e.clientY), q = {x: (m.x - vTx) / vS, y: (m.y - vTy) / vS}; vS = Math.max(1, Math.min(6, vS * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); vTx = m.x - vS * q.x; vTy = m.y - vS * q.y; if (vS === 1) vTx = vTy = 0; clampT(); applyT(); }, {passive: false});
+document.addEventListener('keydown', e => { if ($('viewer').hidden) return; if (e.key === 'ArrowDown' || e.key === 'ArrowRight') goPhoto(1); else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') goPhoto(-1); });
 
 /* ---------- folders, access, filters, badge colour ---------- */
 async function checkAccess(ask) {
@@ -880,7 +1050,28 @@ async function checkAccess(ask) {
   showReconnect(missing > 0);
   if (tab === 'settings') renderSettings();
   if (folders.some(f => f.granted)) scanAll();
+  return missing;
 }
+// Chrome only shows its permission prompt after a tap, so the app asks first, straight after opening
+function askReconnect() {
+  const need = folders.filter(f => !f.granted);
+  if (!need.length) { $('reDlg').hidden = true; return; }
+  $('reText').textContent = need.length === folders.length
+    ? `Chrome needs your OK to read ${need.length === 1 ? need[0].name : 'your folders'} again. The check then runs in the background while you browse.`
+    : `Chrome still needs your OK for ${need.map(f => f.name).join(', ')}.`;
+  $('reDlg').hidden = false; $('reYes').focus();
+}
+$('reNo').onclick = () => { $('reDlg').hidden = true; };
+$('reYes').onclick = async () => {
+  $('reDlg').hidden = true;
+  for (const f of folders.filter(f => !f.granted)) {
+    try { f.granted = (await f.handle.requestPermission({mode: 'read'})) === 'granted'; } catch (e) { break; }   // a second prompt may need another tap
+  }
+  const missing = folders.filter(f => !f.granted).length;
+  showReconnect(missing > 0); if (tab === 'settings') renderSettings();
+  if (folders.some(f => f.granted)) { if (scanning) scanAgain = true; else scanAll(); }
+  if (missing && folders.some(f => f.granted)) askReconnect();
+};
 async function addFolder() {
   let h; try { h = await window.showDirectoryPicker({id: 'photos-add', mode: 'read'}); } catch (e) { if (e.name !== 'AbortError') snack("Couldn't open that folder. Try another one."); return; }
   for (const f of folders) {
@@ -898,7 +1089,7 @@ document.addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'add') addFolder();
-  else if (act === 'reconnect') checkAccess(true);
+  else if (act === 'reconnect') $('reYes').click();
   else if (act === 'pause') { paused = !paused; if (!paused) startImport(); updateProgress(); }
   else if (act === 'retry-map') openMap();
 });
@@ -946,7 +1137,7 @@ async function changed(reindex) { try { await kvSet('settings', settings); } cat
 $('sizeChips').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; settings.minSize = +b.dataset.size; changed(true); };
 $('typeChips').onclick = e => { const b = e.target.closest('[data-type]'); if (!b) return; const v = b.dataset.type; settings.formats = settings.formats.includes(v) ? settings.formats.filter(x => x !== v) : [...settings.formats, v]; changed(true); };
 $('badgeChips').onclick = e => { const b = e.target.closest('[data-badge]'); if (!b) return; settings.badge = b.dataset.badge; applyBadge(); changed(false); };
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('viewer').hidden) closeViewer(); else if (!$('fsheet').hidden) closeFilter(); else if (!$('confirm').hidden) $('cNo').click(); else if (!$('mapPhotos').hidden) $('mpBack').click(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('updDlg').hidden) $('updNo').click(); else if (!$('reDlg').hidden) $('reNo').click(); else if (!$('viewer').hidden) closeViewer(); else if (!$('fsheet').hidden) closeFilter(); else if (!$('confirm').hidden) $('cNo').click(); else if (!$('mapPhotos').hidden) $('mpBack').click(); });
 
 /* ---------- filters (drawer: date, folder, camera) ---------- */
 const FKEYS = [['folder', 'Folder', 'folders', 'Any folder'], ['camera', 'Camera', 'cameras', 'Any camera']];
@@ -1059,6 +1250,61 @@ document.addEventListener('click', e => {
 });
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
+/* ---------- about this version, check for updates ---------- */
+const APP_VERSION = '0.4.0';   // bump with each release; the deploy workflow reads it from here
+const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
+const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
+const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const fmtStamp = iso => { const d = new Date(iso); if (isNaN(d)) return iso || 'unknown'; const p = n => String(n).padStart(2, '0'); return `${WD[d.getDay()]}, ${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()} · ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const clean = (v, n = 300) => typeof v === 'string' ? v.slice(0, n) : '';
+function parseInfo(raw) {
+  if (!raw || typeof raw !== 'object' || typeof raw.version !== 'string' || typeof raw.commit !== 'string') return null;
+  return {version: clean(raw.version, 40), commit: clean(raw.commit, 64), commitMessage: clean(raw.commitMessage), deployedAt: clean(raw.deployedAt, 40), deployedBy: clean(raw.deployedBy), repoUrl: clean(raw.repoUrl), runUrl: clean(raw.runUrl)};
+}
+function linksOf(i) {   // only ever link to github.com
+  const repoOk = i.repoUrl.startsWith('https://github.com/') && !/[?#]/.test(i.repoUrl), commitOk = /^[0-9a-f]{7,40}$/.test(i.commit);
+  return [repoOk && commitOk ? ['View commit', `${i.repoUrl}/commit/${i.commit}`] : null, i.runUrl.startsWith('https://github.com/') ? ['View deploy run', i.runUrl] : null].filter(Boolean)
+    .map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noreferrer">${t}${ico('ext')}</a>`).join('');
+}
+const thisBuild = parseInfo(BUILD);
+function renderAbout() {
+  $('abVersion').textContent = thisBuild ? thisBuild.version : APP_VERSION;
+  $('abCommit').innerHTML = thisBuild ? `<span class="num">${esc(shortCommit(thisBuild.commit))}</span>${thisBuild.commitMessage ? ' · ' + esc(thisBuild.commitMessage) : ''}` : 'Not deployed by GitHub Actions';
+  $('abDeployed').textContent = thisBuild ? fmtStamp(thisBuild.deployedAt) : '–';
+  $('abBy').textContent = thisBuild ? thisBuild.deployedBy || 'unknown' : '–';
+  $('abLinks').innerHTML = thisBuild ? linksOf(thisBuild) : ''; $('abLinks').hidden = !$('abLinks').innerHTML;
+}
+let pendingInfo = null;
+$('checkUpd').onclick = async () => {
+  const b = $('checkUpd'); b.disabled = true; b.innerHTML = ico('refresh', 20) + 'Checking…';
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error(r.status === 404 ? 'none' : 'net');
+    const info = parseInfo(await r.json());
+    if (!info) snack("Couldn't read the details of the latest version. Try again later.");
+    else if (thisBuild && info.commit === thisBuild.commit) snack("You're up to date");
+    else {
+      pendingInfo = info;
+      $('updDetails').innerHTML = [['Version', `${esc(info.version)} <span style="color:var(--muted)">(installed ${esc(thisBuild ? thisBuild.version : APP_VERSION)})</span>`], ['Deployed', esc(fmtStamp(info.deployedAt))], ['By', esc(info.deployedBy || 'unknown')],
+        ['Commit', `<span class="num">${esc(shortCommit(info.commit))}</span>${info.commitMessage ? ' · ' + esc(info.commitMessage) : ''}`]].map(([k, v]) => `<div class="kv"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
+      $('updLinks').innerHTML = linksOf(info); $('snackDock').hidden = true; $('updDlg').hidden = false; $('updNo').focus();
+    }
+  } catch (e) {
+    snack(e.message === 'none' ? 'Update checks start working once the app is deployed with the GitHub workflow.' : "Couldn't check for updates. Check your connection and try again.");
+  }
+  b.disabled = false; b.innerHTML = ico('refresh', 20) + 'Check for updates';
+};
+$('updNo').onclick = () => { $('updDlg').hidden = true; };
+$('updYes').onclick = async () => {
+  $('updYes').disabled = true; $('updYes').textContent = 'Updating…';
+  try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); } catch (e) {}
+  try { for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
+  try { sessionStorage.setItem('photos-updated', pendingInfo?.version || ''); } catch (e) {}
+  location.reload();
+};
+renderAbout();
+try { const v = sessionStorage.getItem('photos-updated'); if (v !== null) { sessionStorage.removeItem('photos-updated'); setTimeout(() => snack(`Updated to version ${v || (thisBuild ? thisBuild.version : APP_VERSION)}`), 600); } } catch (e) {}
+
 /* ---------- tabs ---------- */
 const TABS = ['calendar', 'map', 'folders', 'settings'];
 let tab = 'calendar';
@@ -1090,7 +1336,7 @@ async function init() {
   route();
   if (!folders.length) return;
   try { await navigator.storage?.persist?.(); } catch (e) {}
-  checkAccess(false);
+  if (await checkAccess(false)) askReconnect();
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 init();
