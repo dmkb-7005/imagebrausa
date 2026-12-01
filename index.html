@@ -2,308 +2,552 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#e8251a">
-<title>Photo probe 2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A1F2B">
+<title>Photos</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: a test instrument — terse, factual, numbers first.
-   IDEA: a bench meter; one big readout, then strips of measurements.
-   PICTURE: live counter + progress bar, then a bar chart of ms per photo by setting.
-   COLOUR and TYPE: steel panel, black ink, alarm red accent; Inter Tight + Inter.
-   LAYOUT: single column; status, controls, results, chart. */
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa4ad);--line:light-dark(#c2c9cf,#2e343a);--red:#e8251a;--ok:light-dark(#0f7a3a,#4fd08a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Xpence night tokens (from the design system's tokens.css) */
+:root{--bg:#1A1F2B;--surface:#232A39;--surface-2:#2A3242;--glass:rgba(35,42,57,.72);--glass-border:rgba(255,255,255,.06);--info-bg:#1F2D45;--disabled-bg:#283041;--border:#343D50;--border-dashed:#4A5468;--text:#E6EAF2;--text-2:#B4BCCA;--muted:#9AA3B5;--faint:#6B7488;--accent:#3D9BFF;--on-accent:#0B1A2E;--positive:#5FD4A0;--positive-bg:#1D3A35;--warn:#F2B34B;--warn-bg:#3A3222;--danger:#FF8A90;--danger-bg:#2A2430;--danger-border:#5A3038;--danger-badge-bg:#3A2328;--scrim:rgba(5,8,14,.6);--scrim-strong:rgba(5,8,14,.7);--dialog-border:rgba(61,155,255,.45);--hover:rgba(255,255,255,.04);--ridge-mid:#1C2436;--ridge-far:rgba(61,155,255,.07);--ridge-middle:rgba(138,140,242,.08);--ridge-near:rgba(20,25,37,.9);--nav-bg:rgba(20,25,37,.86);--snackbar-bg:#2E3647;--shadow-snackbar:0 6px 20px rgba(0,0,0,.45);--shadow-dialog:0 16px 48px rgba(0,0,0,.55);
+--space-chip:6px;--space-stack:10px;--space-section:14px;--space-margin:16px;--space-pane:24px;--radius-key:14px;--radius-chip:22px;--radius-card:20px;--radius-sheet:24px;--radius-button:28px;--radius-pill:999px;--touch-min:48px;--header-h:56px;--button-h:56px;--chip-h:40px;--sticky-h:40px;--row-h:56px;--badge-h:28px;--icon:24px;--content-max:560px;--page-max:640px;--dialog-max:360px;--blur-glass:18px;
+--font-sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;--font-figures:"Space Grotesk",Inter,system-ui,sans-serif;color-scheme:dark}
+/* Xpence night components used here (from components/bundle.css) */
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
-h1{font:700 34px/1.05 "Inter Tight",Inter,sans-serif;margin:8px 0 6px}
-h2{font:600 20px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
-p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
-.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:14px 0}
-.readout{font:700 clamp(48px,16vw,88px)/1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.phase{font-weight:600;margin-bottom:4px}
-.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0 6px}
-.bar>i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
-button.primary{background:var(--red);border-color:var(--red);color:#fff}
-button:disabled{opacity:.4}
-button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.warn{border-color:var(--red)}.warn h2{color:var(--red)}
-.good{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
-td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px}
-tr.sec td{font-weight:600;padding-top:16px;border-bottom:2px solid var(--ink)}
-.chart{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px}
-.chart .t{height:18px;background:var(--line);border-radius:4px;overflow:hidden}
-.chart .t>i{display:block;height:100%;background:var(--red)}
-.chart .t.b>i{background:var(--ink)}
-.chart .v{font-variant-numeric:tabular-nums;white-space:nowrap}
-textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:22px;-webkit-font-smoothing:antialiased}
+.xn-fig{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
+.xn-ico{width:var(--icon);height:var(--icon);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.xn-glass{background:var(--glass);border:1px solid var(--glass-border);-webkit-backdrop-filter:blur(var(--blur-glass));backdrop-filter:blur(var(--blur-glass))}
+.xn-ridges{position:fixed;inset:0;overflow:hidden;background:linear-gradient(180deg,var(--info-bg) 0%,var(--ridge-mid) 38%,var(--bg) 60%)}
+.xn-ridges-art{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.xn-ridges-art.wide{display:none}
+@media (min-aspect-ratio:1/1){.xn-ridges-art.tall{display:none}.xn-ridges-art.wide{display:block}}
+.r-far{fill:var(--ridge-far)}.r-mid{fill:var(--ridge-middle)}.r-near{fill:var(--ridge-near)}.star{fill:var(--text)}
+.xn-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--button-h);border:0;border-radius:var(--radius-button);font:600 16px/20px var(--font-sans);cursor:pointer}
+.xn-btn-primary{background:var(--accent);color:var(--on-accent)}
+.xn-btn-secondary{background:var(--surface-2);color:var(--text)}
+.xn-btn-inline{width:auto;height:var(--touch-min);padding:0 20px;border-radius:var(--radius-pill)}
+.xn-btn-danger{background:var(--danger);color:var(--on-accent)}
+.xn-pill-danger{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--danger-border);background:transparent;color:var(--danger);font:600 14px/20px var(--font-sans);cursor:pointer}
+.xn-header{display:flex;align-items:center;gap:8px;height:var(--header-h);padding:0 var(--space-margin)}
+.xn-header h1{margin:0;flex:1;font:600 22px/28px var(--font-sans)}
+.xn-status{display:inline-flex;align-items:center;gap:6px;font:500 13px/18px var(--font-sans);color:var(--muted)}
+.xn-card{border-radius:var(--radius-card);padding:var(--space-margin)}
+.xn-card-label{margin:0 0 6px;font:500 13px/18px var(--font-sans);color:var(--muted)}
+.xn-card-figure{margin:0;font:700 24px/32px var(--font-figures);font-variant-numeric:tabular-nums}
+.xn-chips{display:flex;flex-wrap:wrap;gap:var(--space-chip)}
+.xn-chip{display:inline-flex;align-items:center;gap:4px;height:var(--chip-h);padding:0 16px;border:0;border-radius:var(--radius-chip);background:var(--surface-2);color:var(--text);font:500 14px/20px var(--font-sans);cursor:pointer}
+.xn-chip .xn-ico{width:18px;height:18px}
+.xn-chip-active{background:var(--accent);color:var(--on-accent);padding-left:12px}
+.xn-row{display:flex;align-items:center;gap:12px;min-height:var(--row-h);padding:8px var(--space-section)}
+.xn-row+.xn-row{border-top:1px solid var(--glass-border)}
+.xn-row-main{flex:1;min-width:0}
+.xn-row-title{font:400 15px/22px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.xn-row-sub{font:500 13px/18px var(--font-sans);color:var(--muted)}
+.xn-group{border-radius:var(--radius-card);overflow:hidden;background:var(--surface-2)}
+.xn-scrim{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:var(--scrim)}
+.xn-sheet{width:100%;max-width:var(--page-max);max-height:88dvh;background:var(--surface);border-radius:var(--radius-sheet) var(--radius-sheet) 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+.xn-sheet-handle{width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:var(--border-dashed)}
+.xn-sheet-head{display:flex;align-items:center;min-height:var(--header-h);padding:4px 8px 4px 20px}
+.xn-sheet-head h2{flex:1;margin:0;font:600 18px/24px var(--font-sans)}
+.xn-icon-btn{display:inline-flex;align-items:center;justify-content:center;width:var(--touch-min);height:var(--touch-min);border:0;border-radius:24px;background:none;color:var(--text);cursor:pointer;flex:none}
+.xn-sheet-body{padding:4px 16px 16px;overflow-y:auto}
+.xn-sheet-foot{padding:8px 16px 16px}
+@media (min-width:600px){.xn-scrim{align-items:center;padding:var(--space-pane)}.xn-scrim>.xn-sheet{border-radius:var(--radius-sheet);box-shadow:var(--shadow-dialog);padding-bottom:0}.xn-scrim>.xn-sheet .xn-sheet-handle{display:none}}
+.xn-scrim-strong{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--scrim-strong)}
+.xn-dialog{width:100%;max-width:var(--dialog-max);padding:24px 20px 20px;border-radius:var(--radius-sheet);background:var(--surface);border:1px solid var(--dialog-border);box-shadow:var(--shadow-dialog);text-align:center}
+.xn-icon-circle{display:flex;align-items:center;justify-content:center;width:52px;height:52px;margin:0 auto;border-radius:26px;background:var(--danger-badge-bg);color:var(--danger)}
+.xn-dialog h2{margin:14px 0 0;font:600 20px/26px var(--font-sans)}
+.xn-dialog p{margin:8px 0 0;font:400 14px/20px var(--font-sans);color:var(--text-2)}
+.xn-dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.xn-dialog-actions .xn-btn{height:52px;border-radius:26px}
+.xn-snackbar-dock{position:fixed;z-index:40;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+@media (min-width:600px){.xn-snackbar-dock{left:var(--space-pane);right:auto;width:400px}}
+.xn-snackbar{display:flex;align-items:center;min-height:var(--touch-min);padding:6px 16px;border:1px solid var(--glass-border);border-radius:14px;background:var(--snackbar-bg);box-shadow:var(--shadow-snackbar);font:400 14px/20px var(--font-sans)}
+.xn-note{display:flex;gap:10px;padding:12px 14px;border-radius:16px;background:var(--info-bg);font:400 14px/20px var(--font-sans);color:var(--text-2)}
+.xn-note .xn-ico{color:var(--accent);width:20px;height:20px}
+.xn-error{background:var(--danger-bg);border:1px solid var(--danger-border);color:var(--text)}.xn-error .xn-ico{color:var(--danger)}
+.xn-shell{position:relative;display:flex;flex-direction:column;height:100dvh;overflow:hidden;padding-top:env(safe-area-inset-top,0px)}
+.xn-shell-main{position:relative;z-index:1;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.xn-col{max-width:var(--content-max);margin:0 auto;padding:0 var(--space-margin)}
+.xn-empty{padding-top:12vh}.xn-empty h1{margin:0 0 8px;font:600 28px/34px var(--font-sans)}.xn-empty>p{margin:0 0 20px;color:var(--text-2)}
+@media (hover:hover){.xn-row:hover,.xn-chip:hover{filter:brightness(1.08)}}
+/* App additions: photo grid, month labels, progress, viewer */
+header.xn-header{position:relative;z-index:2}
+.stack{display:grid;gap:var(--space-stack);margin-bottom:var(--space-stack)}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;margin:12px 0 8px}.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.prog-row{display:flex;align-items:center;gap:12px}.prog-row>div{flex:1}
+.line{font:500 13px/18px var(--font-sans);color:var(--muted);margin-bottom:8px}.line:empty{display:none}
+#canvas{position:relative;margin-bottom:40px}
+.grow{position:absolute;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+.tile{display:block;padding:0;border:0;aspect-ratio:1;background:var(--surface-2);border-radius:4px;overflow:hidden;cursor:pointer}
+.tile img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .15s}.tile img.ok{opacity:1}
+.ghead{position:absolute;left:0;right:0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 2px 8px;font:600 14px/20px var(--font-sans);color:var(--text-2)}
+.ghead .xn-fig{color:var(--muted);font-weight:500;font-size:13px}
+.float{position:sticky;top:8px;z-index:3;height:0;display:flex;justify-content:center;pointer-events:none}
+.float span{height:var(--sticky-h);display:inline-flex;align-items:center;padding:0 16px;border-radius:var(--radius-key);font:600 14px/20px var(--font-sans);color:var(--text);opacity:0;transition:opacity .2s}
+.float span.on{opacity:1}
+.sec{margin:18px 0 8px;font:500 13px/18px var(--font-sans);color:var(--muted)}
+.viewer{position:fixed;inset:0;z-index:60;background:rgba(5,8,14,.96);display:flex;flex-direction:column}
+.viewer .vimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.viewer img{max-width:100%;max-height:100%;object-fit:contain}
+.viewer .vcap{padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));font:400 14px/20px var(--font-sans);color:var(--text-2)}
+.viewer .vtop{display:flex;justify-content:flex-end;padding:calc(4px + env(safe-area-inset-top,0px)) 4px 0}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
+@media (prefers-reduced-motion:reduce){.bar>i,.tile img,.float span{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1>Photo probe 2</h1>
-<p class="mute">Finds the fastest way to import your photos, and tests whether folder access is remembered when the page is installed as an app. About 5 minutes. Nothing leaves your phone.</p>
+<div class="xn-ridges" aria-hidden="true">
+  <svg class="xn-ridges-art tall" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice"><circle class="star" cx="60" cy="90" r="1"/><circle class="star" cx="300" cy="60" r="1.2"/><circle class="star" cx="200" cy="150" r=".8"/><circle class="star" cx="340" cy="200" r=".9"/><path class="r-far" d="M0 520 L70 470 L140 500 L220 430 L300 480 L390 440 V844 H0Z"/><path class="r-mid" d="M0 600 L90 550 L170 590 L260 530 L330 570 L390 545 V844 H0Z"/><path class="r-near" d="M0 690 L80 650 L160 680 L250 630 L330 670 L390 650 V844 H0Z"/></svg>
+  <svg class="xn-ridges-art wide" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice"><circle class="star" cx="180" cy="80" r="1.2"/><circle class="star" cx="760" cy="60" r="1"/><circle class="star" cx="1100" cy="130" r="1.2"/><path class="r-far" d="M0 480 L200 420 L420 470 L640 390 L880 450 L1080 400 L1280 440 V800 H0Z"/><path class="r-mid" d="M0 560 L240 500 L480 550 L720 480 L960 540 L1280 500 V800 H0Z"/><path class="r-near" d="M0 650 L260 600 L520 640 L800 580 L1060 630 L1280 610 V800 H0Z"/></svg>
+</div>
 
-<section class="panel warn" id="support" hidden><h2>Can't run here</h2><p id="supportMsg"></p></section>
+<div class="xn-shell">
+  <header class="xn-header">
+    <h1>Photos</h1>
+    <span class="xn-status" id="count"></span>
+    <button class="xn-icon-btn" id="openSheet" aria-label="Folders and filters" hidden></button>
+  </header>
+  <main class="xn-shell-main" id="main">
+    <div class="xn-col">
+      <div class="line" id="line"></div>
+      <div class="stack">
+        <div class="xn-note xn-error" id="unsupported" hidden></div>
+        <div class="xn-note" id="reconnectBox" hidden><span id="icoInfo"></span><div style="flex:1"><div>Tap to reconnect your folders. Chrome asks once per visit.</div><button class="xn-btn xn-btn-primary xn-btn-inline" id="reconnect" style="margin-top:10px">Reconnect</button></div></div>
+        <section class="xn-card xn-glass" id="progress" hidden>
+          <div class="prog-row">
+            <div><p class="xn-card-label" id="progLabel">Importing photos</p><p class="xn-card-figure" id="progFig">0</p></div>
+            <button class="xn-icon-btn" id="pauseBtn" aria-label="Pause import" style="background:var(--surface-2)"></button>
+          </div>
+          <div class="bar"><i id="progBar"></i></div>
+          <div class="xn-row-sub" id="progSub"></div>
+        </section>
+      </div>
+      <section class="xn-empty" id="empty" hidden>
+        <h1>Your photos, by date</h1>
+        <p>Pick the folders that hold your photos. The app reads them on this phone and builds small previews, so later visits open straight away. Nothing is uploaded.</p>
+        <button class="xn-btn xn-btn-primary" id="addFirst">Add a folder</button>
+        <div class="xn-note" style="margin-top:16px"><span class="i-info"></span><div>Start with <b>DCIM</b>: it holds your camera photos and screenshots. You can add folders like Pictures or WhatsApp Images later.</div></div>
+      </section>
+      <p class="line" id="noMatch" hidden style="text-align:center;padding:40px 0">No photos match your filters yet.</p>
+      <div class="float"><span class="xn-glass" id="float"></span></div>
+      <div id="canvas"></div>
+    </div>
+  </main>
+</div>
 
-<section class="panel">
-  <h2>Folder access</h2>
-  <p>Running as: <b id="mode"></b></p>
-  <p id="savedLine">No saved folder yet.</p>
-  <p class="mute" id="installHint">To test the installed app: Chrome menu ⋮ → <b>Add to home screen</b> → <b>Install</b>. Open it from the home screen, run the test once, close it, reopen it and check this box.</p>
-</section>
-
-<section class="panel">
-  <div class="phase" id="phase">Ready.</div>
-  <div class="readout" id="count">0</div>
-  <div class="mute" id="sub">photos in folder</div>
-  <div class="bar"><i id="bar"></i></div>
-  <div class="mute" id="rate">&nbsp;</div>
-  <div class="row" style="margin-top:14px">
-    <button class="primary" id="useSaved" hidden>Use saved folder</button>
-    <button id="pick">Choose folder</button>
-    <button id="stop" disabled>Stop</button>
+<div class="xn-scrim" id="sheet" hidden>
+  <div class="xn-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="xn-sheet-handle"></div>
+    <div class="xn-sheet-head"><h2 id="sheetTitle">Folders and filters</h2><button class="xn-icon-btn" id="closeSheet" aria-label="Close"></button></div>
+    <div class="xn-sheet-body">
+      <p class="sec" style="margin-top:0">Folders</p>
+      <div class="xn-group" id="folderList"></div>
+      <div class="xn-chips" style="margin-top:10px"><button class="xn-chip" id="addFolder"></button><button class="xn-chip" id="rescan"></button></div>
+      <p class="sec">Smallest file size</p>
+      <div class="xn-chips" id="sizeChips"></div>
+      <p class="sec">File types</p>
+      <div class="xn-chips" id="typeChips"></div>
+      <div class="xn-note" style="margin-top:16px"><span class="i-info"></span><div>Smaller files and unticked types are left out, so icons, stickers and GIFs stay out of the grid. Changes apply straight away.</div></div>
+    </div>
+    <div class="xn-sheet-foot"><button class="xn-btn xn-btn-primary" id="doneSheet">Done</button></div>
   </div>
-  <p class="mute" style="margin-top:12px">Keep the screen on and this app in front while it runs.</p>
-</section>
+</div>
 
-<section class="panel" id="chartBox" hidden>
-  <h2>Import speed by setting</h2>
-  <p class="mute">Milliseconds per photo for the full import step (open, read EXIF, make thumbnail). Shorter is better. Red: read start of file only. Black: read whole file once.</p>
-  <div class="chart" id="chart"></div>
-</section>
+<div class="xn-scrim-strong" id="confirm" hidden>
+  <div class="xn-dialog" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText">
+    <div class="xn-icon-circle" id="cIco"></div>
+    <h2 id="cTitle"></h2><p id="cText"></p>
+    <div class="xn-dialog-actions"><button class="xn-btn xn-btn-secondary" id="cNo">Cancel</button><button class="xn-btn xn-btn-danger" id="cYes">Remove</button></div>
+  </div>
+</div>
 
-<section class="panel" id="resBox" hidden>
-  <h2>Results</h2>
-  <table><tbody id="res"></tbody></table>
-  <div class="row" style="margin-top:14px"><button id="copy">Copy report</button><span class="mute" id="copied"></span></div>
-  <textarea id="reportTxt" hidden readonly></textarea>
-</section>
-</main>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
+  <div class="vtop"><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
+  <div class="vimg"><img id="vImg" alt=""></div>
+  <div class="vcap" id="vCap"></div>
+</div>
+
+<div class="xn-snackbar-dock" hidden id="snackDock"><div class="xn-snackbar" role="status" id="snack"></div></div>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-let stopFlag = false, running = false, wake = null;
-const results = new Map(), bench = [];
-const LEVELS = [[1, 24], [2, 32], [4, 48], [8, 64], [16, 96]];   // [parallel, photos]
-const LEVELS_B = [[4, 48], [8, 64]];
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const tick = () => new Promise(r => setTimeout(r, 0));
+/* ---------- icons (Xpence stroke style: 24 viewBox, 2px round) ---------- */
+const P = {
+  sliders: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+  plus: '<path d="M12 5v14M5 12h14" stroke-width="2.4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  pause: '<path d="M9 6v12M15 6v12" stroke-width="2.4"/>',
+  play: '<path d="M8 5.5l11 6.5-11 6.5z"/>',
+  refresh: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  warn: '<path d="M12 4l9 16H3z" stroke-width="2.2"/><path d="M12 10v4M12 17h.01" stroke-width="2.2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5" stroke-width="3"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+};
+const ico = (n, size) => `<svg class="xn-ico" viewBox="0 0 24 24" ${size ? `style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[n]}</svg>`;
+$('openSheet').innerHTML = ico('sliders');
+$('closeSheet').innerHTML = ico('close', 20);
+$('vClose').innerHTML = ico('close', 20);
+$('addFolder').innerHTML = ico('plus') + 'Add folder';
+$('rescan').innerHTML = ico('refresh') + 'Check for new photos';
+$('cIco').innerHTML = ico('trash');
+$('icoInfo').outerHTML = ico('info');
+document.querySelectorAll('.i-info').forEach(e => e.outerHTML = ico('info'));
+
+/* ---------- helpers ---------- */
+const fmtN = n => Math.round(n).toLocaleString('en-GB');
+const fmtB = b => b >= 1e9 ? `${(b/1e9).toFixed(1)} GB` : b >= 1e6 ? `${(b/1e6).toFixed(1)} MB` : `${Math.round(b/1e3)} KB`;
+const fmtDur = ms => ms < 90e3 ? 'under 2 min' : ms < 3600e3 ? `about ${Math.round(ms/60e3)} min` : `about ${Math.floor(ms/3600e3)} h ${Math.round(ms%3600e3/60e3)} min`;
 const now = () => performance.now();
-const fmtN = n => Math.round(n).toLocaleString('en-US');
-const fmtMs = ms => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms/1000).toFixed(1)} s` : ms < 3600000 ? `${Math.floor(ms/60000)} min ${Math.round(ms%60000/1000)} s` : `${Math.floor(ms/3600000)} h ${Math.round(ms%3600000/60000)} min`;
-const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
-const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({length: n}, async () => { while (i < items.length && !stopFlag) { const k = i++; await fn(items[k], k); } })); }
-function spread(list, n) { if (list.length <= n) return list.slice(); const out = [], step = list.length / n; for (let i = 0; i < n; i++) out.push(list[Math.floor(i * step)]); return out; }
+const EXTS = ['jpg','jpeg','png','webp','heic','heif','gif'];
+const fmtOf = e => e === 'jpeg' ? 'jpg' : e === 'heif' ? 'heic' : e;
+const extOf = n => { const i = n.lastIndexOf('.'); return i < 0 ? '' : n.slice(i + 1).toLowerCase(); };
+const TYPES = [['jpg','JPG'],['png','PNG'],['webp','WebP'],['heic','HEIC'],['gif','GIF']];
+const SIZES = [[0,'Any size'],[50e3,'50 KB'],[100e3,'100 KB'],[300e3,'300 KB'],[1e6,'1 MB']];
 
-function set(sec, label, value) { if (!results.has(sec)) results.set(sec, []); const s = results.get(sec); const e = s.find(x => x[0] === label); e ? e[1] = value : s.push([label, value]); render(); }
-function render() {
-  $('resBox').hidden = false; let h = '';
-  for (const [sec, rows] of results) { h += `<tr class="sec"><td colspan="2">${esc(sec)}</td></tr>`; for (const [l, v] of rows) h += `<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`; }
-  $('res').innerHTML = h;
-}
-function progress(phase, n, total, extra) { $('phase').textContent = phase; if (n != null) $('count').textContent = fmtN(n); $('bar').style.width = total ? `${Math.min(100, n/total*100)}%` : '0'; $('rate').textContent = extra || ' '; }
-function drawChart() {
-  if (!bench.length) return; $('chartBox').hidden = false;
-  const max = Math.max(...bench.map(b => b.per));
-  $('chart').innerHTML = bench.map(b => `<span>${esc(b.label)}</span><div class="t ${b.kind === 'B' ? 'b' : ''}"><i style="width:${(b.per / max * 100).toFixed(1)}%"></i></div><span class="v">${Math.round(b.per)} ms</span>`).join('');
+/* dates: EXIF "YYYY:MM:DD HH:MM:SS", or a date in the file name (20261129_184210, IMG-20240101-WA0003, Screenshot_2025-03-02-10-11-12…) */
+function exifDate(s) { const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2}):(\d{2})/.exec(s || ''); if (!m || m[1] === '0000') return null; const t = new Date(+m[1], m[2]-1, +m[3], +m[4], +m[5], +m[6]).getTime(); return isNaN(t) ? null : t; }
+function dateFromName(n) {
+  const m = /(19\d{2}|20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[-_ T.]?([01]\d|2[0-3])[-_.]?([0-5]\d)[-_.]?([0-5]\d))?/.exec(n);
+  if (!m) return null; const t = new Date(+m[1], m[2]-1, +m[3], +(m[4]||12), +(m[5]||0), +(m[6]||0)).getTime();
+  return t > Date.now() + 864e5 ? null : t;
 }
 
-/* IndexedDB (same store as probe 1, so the saved folder carries over) */
-function db() { return new Promise((res, rej) => { const r = indexedDB.open('photo-probe', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-async function kvGet(k) { const d = await db(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
-async function kvSet(k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
-
-/* EXIF reader (JPEG APP1), same as probe 1 */
+/* EXIF reader for JPEG: date, camera model, orientation, GPS */
 function parseExif(buf) {
-  const v = new DataView(buf), out = {};
+  const out = {};
   try {
-    if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return out;
+    const v = new DataView(buf), L = v.byteLength;
+    if (L < 4 || v.getUint16(0) !== 0xFFD8) return out;
     let p = 2;
-    while (p + 4 <= v.byteLength) {
+    while (p + 4 <= L) {
       if (v.getUint8(p) !== 0xFF) break;
       const m = v.getUint8(p + 1); if (m === 0xDA || m === 0xD9) break;
       const len = v.getUint16(p + 2);
-      if (m === 0xE1 && p + 10 <= v.byteLength && v.getUint32(p + 4) === 0x45786966 && v.getUint16(p + 8) === 0) { readTiff(v, p + 10, out); break; }
+      if (m === 0xE1 && p + 10 <= L && v.getUint32(p + 4) === 0x45786966 && v.getUint16(p + 8) === 0) { tiff(v, p + 10, out); break; }
       p += 2 + len;
     }
-  } catch (e) { out.err = true; }
+  } catch (e) {}
   return out;
 }
-function readTiff(v, t, out) {
-  const le = v.getUint16(t) === 0x4949, L = v.byteLength;
+function tiff(v, t, out) {
+  const L = v.byteLength, le = v.getUint16(t) === 0x4949;
   const u16 = o => v.getUint16(o, le), u32 = o => v.getUint32(o, le);
-  const ifd = off => { const o = t + off; if (o + 2 > L) return null; const n = u16(o), tags = {};
-    for (let i = 0; i < n; i++) { const e = o + 2 + i*12; if (e + 12 > L) break; tags[u16(e)] = {type: u16(e+2), count: u32(e+4), e}; }
-    const np = o + 2 + n*12; return {tags, next: np + 4 <= L ? u32(np) : 0}; };
+  const ifd = off => { const o = t + off; if (o + 2 > L) return null; const n = u16(o), tags = {}; for (let i = 0; i < n; i++) { const e = o + 2 + i*12; if (e + 12 > L) break; tags[u16(e)] = {type: u16(e+2), count: u32(e+4), e}; } return tags; };
   const val = g => g.type === 3 ? u16(g.e + 8) : u32(g.e + 8);
   const str = g => { const o = g.count > 4 ? t + u32(g.e + 8) : g.e + 8; let s = ''; for (let i = 0; i < g.count - 1 && o + i < L; i++) s += String.fromCharCode(v.getUint8(o + i)); return s.replace(/\0/g, '').trim(); };
-  const i0 = ifd(u32(t + 4)); if (!i0) return; const T = i0.tags;
+  const rat3 = g => { const o = t + u32(g.e + 8); if (o + 24 > L) return null; const r = k => { const d = u32(o + k*8 + 4); return d ? u32(o + k*8) / d : 0; }; return r(0) + r(1)/60 + r(2)/3600; };
+  const T = ifd(u32(t + 4)); if (!T) return;
   if (T[0x0112]) out.orient = val(T[0x0112]);
   if (T[0x0110]) out.model = str(T[0x0110]);
-  if (T[0x8769]) { const ex = ifd(val(T[0x8769])); const d = ex && (ex.tags[0x9003] || ex.tags[0x9004]); if (d) out.date = str(d); }
-  if (T[0x8825]) { const g = ifd(val(T[0x8825])); if (g && g.tags[0x0002]) out.gps = true; }
+  if (T[0x8769]) { const E = ifd(val(T[0x8769])); const d = E && (E[0x9003] || E[0x9004]); if (d) out.date = exifDate(str(d)); }
+  if (!out.date && T[0x0132]) out.date = exifDate(str(T[0x0132]));
+  if (T[0x8825]) { const G = ifd(val(T[0x8825]));
+    if (G && G[2] && G[4]) { let la = rat3(G[2]), lo = rat3(G[4]); if (la != null && lo != null && (la || lo)) { if (G[1] && str(G[1]) === 'S') la = -la; if (G[3] && str(G[3]) === 'W') lo = -lo; out.lat = +la.toFixed(6); out.lon = +lo.toFixed(6); } } }
 }
 
-async function thumb(src) {
-  const bmp = await createImageBitmap(src, {resizeWidth: 256, resizeQuality: 'medium'});
-  const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
-  return c.convertToBlob({type: 'image/webp', quality: 0.75});
-}
-// A: read only the first 128 KB for EXIF, decode from the File
-async function importA(it) { const f = await it.h.getFile(); parseExif(await f.slice(0, 131072).arrayBuffer()); await thumb(f); }
-// B: read the whole file into memory once, use it for both
-async function importB(it) { const f = await it.h.getFile(); const buf = await f.arrayBuffer(); parseExif(buf); await thumb(new Blob([buf], {type: 'image/jpeg'})); }
+/* ---------- storage (IndexedDB) ---------- */
+let dbp;
+function db() { return dbp || (dbp = new Promise((res, rej) => { const r = indexedDB.open('photos-app', 1);
+  r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('folders', {keyPath: 'id'}); d.createObjectStore('photos', {keyPath: 'key'}); d.createObjectStore('thumbs'); d.createObjectStore('kv'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); }
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const done = t => new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); });
+async function getAll(s) { return reqP((await db()).transaction(s).objectStore(s).getAll()); }
+async function kvGet(k) { return reqP((await db()).transaction('kv').objectStore('kv').get(k)); }
+async function kvSet(k, v) { const t = (await db()).transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); return done(t); }
+const strip = r => { const {h, ...rest} = r; return rest; };
+async function savePhoto(r, thumb) { const t = (await db()).transaction(['photos','thumbs'], 'readwrite'); t.objectStore('photos').put(strip(r)); if (thumb) t.objectStore('thumbs').put(thumb, r.key); return done(t); }
+async function bulk(puts, dels) { const t = (await db()).transaction(['photos','thumbs'], 'readwrite'); const p = t.objectStore('photos'), th = t.objectStore('thumbs'); for (const r of puts) p.put(strip(r)); for (const k of dels) { p.delete(k); th.delete(k); } return done(t); }
 
-/* ---------- phases ---------- */
-async function list(dir) {
-  const imgs = []; let files = 0; const t0 = now();
-  async function walk(d) {
-    for await (const [name, h] of d.entries()) {
-      if (stopFlag) return;
-      if (h.kind === 'directory') { if (!name.startsWith('.')) await walk(h); continue; }
-      files++; const ext = name.split('.').pop().toLowerCase();
-      if (ext === 'jpg' || ext === 'jpeg') imgs.push({h, name});
-      if (files % 250 === 0) { progress('1/4 Listing files…', imgs.length, 0, fmtMs(now() - t0)); await tick(); }
+/* ---------- state ---------- */
+let settings = {minSize: 100e3, formats: ['jpg','png','webp','heic']};
+let folders = [];              // {id, name, handle, granted}
+const all = new Map();         // key -> photo record (r.h = file handle, this session only)
+let view = [];
+const folderById = id => folders.find(f => f.id === id);
+const visible = r => r.status === 'done' && settings.formats.includes(fmtOf(r.ext)) && (r.size || 0) >= settings.minSize;
+
+/* ---------- snackbar / status ---------- */
+let snackT;
+function snack(msg) { $('snack').textContent = msg; $('snackDock').hidden = false; clearTimeout(snackT); snackT = setTimeout(() => $('snackDock').hidden = true, 4500); }
+const line = t => $('line').textContent = t || '';
+
+/* ---------- scanning folders ---------- */
+let scanning = false;
+async function scanAll() {
+  if (scanning) return; scanning = true;
+  let files = 0;
+  for (const f of folders.filter(f => f.granted)) {
+    const found = new Map();
+    try {
+      const walk = async (d, path) => { for await (const [name, h] of d.entries()) {
+        if (name.startsWith('.')) continue;
+        if (h.kind === 'directory') await walk(h, path + name + '/');
+        else if (EXTS.includes(extOf(name))) { found.set(path + name, h); if (++files % 300 === 0) line(`Checking folders… ${fmtN(files)} photos seen`); }
+      } };
+      line('Checking folders…'); await walk(f.handle, '');
+    } catch (e) { snack(`Couldn't read ${f.name}. Remove it and add it again.`); continue; }
+    const puts = [], dels = [];
+    for (const [path, h] of found) { const key = f.id + ':' + path; const r = all.get(key);
+      if (r) r.h = h; else { const name = path.slice(path.lastIndexOf('/') + 1); const n = {key, folderId: f.id, path, name, ext: extOf(name), fdate: dateFromName(name), status: 'new', h}; all.set(key, n); puts.push(n); } }
+    for (const r of all.values()) if (r.folderId === f.id && !found.has(r.path)) dels.push(r.key);
+    dels.forEach(k => all.delete(k));
+    if (puts.length || dels.length) await bulk(puts, dels);
+  }
+  scanning = false; line(''); rebuildView(); startImport();
+}
+
+/* ---------- importing: read whole file once, 4 at a time (fastest in probe 2) ---------- */
+let importing = false, paused = false, queue = [], qDone = 0, qTotal = 0, qStart = 0, wake = null;
+const eligible = r => r.status === 'new' && r.h && settings.formats.includes(fmtOf(r.ext));
+function startImport() {
+  if (importing || paused) { updateProgress(); return; }
+  for (const r of all.values()) if (r.status === 'small' && r.size >= settings.minSize) r.status = 'new';
+  queue = [...all.values()].filter(eligible).sort((a, b) => (b.fdate || 0) - (a.fdate || 0) || (a.name < b.name ? 1 : -1));
+  qTotal = queue.length; qDone = 0;
+  if (!qTotal) { updateProgress(); return; }
+  importing = true; qStart = now(); keepAwake(true); updateProgress();
+  Promise.all([1,2,3,4].map(async () => { while (queue.length && !paused) { await importOne(queue.shift()); qDone++; tickProgress(); } }))
+    .then(() => { importing = false; keepAwake(false); rebuildView(); if (!paused && [...all.values()].some(eligible)) startImport(); else updateProgress(); });
+}
+async function importOne(r) {
+  try {
+    const file = await r.h.getFile();
+    r.size = file.size; r.mtime = file.lastModified;
+    if (file.size < settings.minSize) { r.status = 'small'; }
+    else {
+      const buf = await file.arrayBuffer();
+      const ex = fmtOf(r.ext) === 'jpg' ? parseExif(buf) : {};
+      const bmp = await createImageBitmap(new Blob([buf], {type: file.type || 'image/jpeg'}), {resizeWidth: 360, resizeQuality: 'medium'});
+      const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+      var thumb = await c.convertToBlob({type: 'image/webp', quality: 0.7});
+      r.taken = ex.date || r.fdate || r.mtime; r.dateFrom = ex.date ? 'exif' : r.fdate ? 'name' : 'file';
+      if (ex.model) r.model = ex.model; if (ex.lat != null) { r.lat = ex.lat; r.lon = ex.lon; }
+      r.status = 'done';
+    }
+  } catch (e) { r.status = 'error'; r.err = e.name; }
+  if (!all.has(r.key)) return;                       // folder removed meanwhile
+  try { await savePhoto(r, thumb); } catch (e) { if (e && e.name === 'QuotaExceededError') { paused = true; snack('Storage is full. Free some space on the phone, then tap Resume.'); } }
+  if (r.status === 'done') dirtyView();
+}
+async function keepAwake(on) { try { if (on) wake = await navigator.wakeLock?.request('screen'); else { await wake?.release(); wake = null; } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && importing) keepAwake(true); });
+
+let tickT = 0;
+function tickProgress() { const t = now(); if (t - tickT > 400) { tickT = t; updateProgress(); } }
+function updateProgress() {
+  const pending = [...all.values()].filter(r => r.status === 'new' && settings.formats.includes(fmtOf(r.ext))).length;
+  const show = importing || (paused && pending) ;
+  $('progress').hidden = !show;
+  if (show) {
+    $('progLabel').textContent = paused ? 'Import paused' : 'Importing photos, newest first';
+    $('progFig').textContent = `${fmtN(qDone)} of ${fmtN(qTotal)}`;
+    $('progBar').style.width = qTotal ? `${qDone / qTotal * 100}%` : '0';
+    const el = now() - qStart;
+    $('progSub').textContent = paused ? `${fmtN(pending)} left. Tap play to carry on.` : qDone > 12 ? `${fmtDur(el / qDone * (qTotal - qDone))} left. Keep the screen on and this app open.` : 'Working out how long this takes…';
+    $('pauseBtn').innerHTML = ico(paused ? 'play' : 'pause', 20); $('pauseBtn').setAttribute('aria-label', paused ? 'Resume import' : 'Pause import');
+  }
+  $('count').innerHTML = view.length ? `<span class="xn-fig">${fmtN(view.length)}</span> photos` : '';
+}
+$('pauseBtn').onclick = () => { paused = !paused; if (!paused) startImport(); updateProgress(); };
+
+/* ---------- the grid: month groups, 4 wide, virtual scrolling ---------- */
+const sc = $('main'), cv = $('canvas');
+const GAP = 2, HEAD = 52;
+let rows = [], heads = [], keyRow = new Map(), live = new Map(), tile = 0;
+const monthFmt = new Intl.DateTimeFormat('en-GB', {month: 'long', year: 'numeric'});
+let viewT = 0;
+function dirtyView() { if (!viewT) viewT = setTimeout(() => { viewT = 0; rebuildView(); }, 1500); }
+function rebuildView() {
+  view = [...all.values()].filter(visible).sort((a, b) => b.taken - a.taken || (a.name < b.name ? 1 : -1));
+  $('noMatch').hidden = !!view.length || !folders.length || importing || scanning;
+  layout(); updateProgress();
+  if (!$('sheet').hidden) renderSheet();
+}
+function anchor() { const top = sc.scrollTop - cv.offsetTop; if (top <= 0) return null; const i = findRow(top); for (let k = i; k < rows.length; k++) if (rows[k].items) return {key: rows[k].items[0].key, off: rows[k].y - top}; return null; }
+function layout() {
+  const a = anchor();
+  const W = cv.clientWidth; tile = (W - GAP * 3) / 4; const rh = tile + GAP;
+  rows = []; heads = []; keyRow = new Map(); let y = 0, i = 0;
+  while (i < view.length) {
+    const d = new Date(view[i].taken), mk = d.getFullYear() * 12 + d.getMonth();
+    let j = i; while (j < view.length) { const e = new Date(view[j].taken); if (e.getFullYear() * 12 + e.getMonth() !== mk) break; j++; }
+    heads.push(rows.length); rows.push({y, hh: HEAD, label: monthFmt.format(d), n: j - i}); y += HEAD;
+    for (let k = i; k < j; k += 4) { const items = view.slice(k, Math.min(k + 4, j)); items.forEach(r => keyRow.set(r.key, rows.length)); rows.push({y, hh: rh, items}); y += rh; }
+    i = j;
+  }
+  cv.style.height = y + 'px';
+  for (const el of live.values()) el.remove(); live.clear(); imgs.clear();
+  if (a && keyRow.has(a.key)) sc.scrollTop = rows[keyRow.get(a.key)].y - a.off + cv.offsetTop;
+  render();
+}
+function findRow(top) { let lo = 0, hi = rows.length; while (lo < hi) { const m = (lo + hi) >> 1; if (rows[m].y + rows[m].hh < top) lo = m + 1; else hi = m; } return lo; }
+const imgs = new Map();  // key -> <img> currently on screen
+function makeRow(r) {
+  const el = document.createElement('div');
+  el.style.top = r.y + 'px';
+  if (!r.items) {
+    el.className = 'ghead'; el.style.height = r.hh + 'px';
+    const a = document.createElement('span'); a.textContent = r.label;
+    const b = document.createElement('span'); b.className = 'xn-fig'; b.textContent = fmtN(r.n);
+    el.append(a, b);
+  } else {
+    el.className = 'grow';
+    for (const p of r.items) {
+      const t = document.createElement('button'); t.className = 'tile'; t.dataset.k = p.key; t.setAttribute('aria-label', 'Photo, ' + new Date(p.taken).toLocaleString('en-GB'));
+      const im = document.createElement('img'); im.alt = ''; im.decoding = 'async';
+      im.onload = () => im.classList.add('ok');
+      const u = urls.get(p.key); if (u) im.src = u; else want.add(p.key);
+      imgs.set(p.key, im); t.append(im); el.append(t);
     }
   }
-  await walk(dir); return {imgs, files, ms: now() - t0};
+  cv.append(el); return el;
+}
+function render() {
+  const top = sc.scrollTop - cv.offsetTop, h = sc.clientHeight;
+  const s = findRow(top - h), keep = new Set();
+  for (let i = s; i < rows.length && rows[i].y <= top + h * 2; i++) { keep.add(i); if (!live.has(i)) live.set(i, makeRow(rows[i])); }
+  for (const [i, el] of live) if (!keep.has(i)) { el.remove(); live.delete(i); rows[i].items?.forEach(p => { imgs.delete(p.key); want.delete(p.key); }); }
+  // floating month label
+  let hi = -1; for (let lo = 0, up = heads.length - 1; lo <= up;) { const m = (lo + up) >> 1; if (rows[heads[m]].y <= top + 8) { hi = m; lo = m + 1; } else up = m - 1; }
+  const fl = $('float'); if (hi >= 0 && top > HEAD) { fl.textContent = rows[heads[hi]].label; fl.classList.add('on'); } else fl.classList.remove('on');
+  loadThumbs();
+}
+let raf = 0;
+sc.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); }, {passive: true});
+new ResizeObserver(() => { if (Math.abs(cv.clientWidth - (tile * 4 + GAP * 3)) > 1) layout(); }).observe(cv);
+
+/* thumbnails: batch-read from IndexedDB, keep up to 900 object URLs */
+const urls = new Map(), want = new Set(); let loading = false;
+async function loadThumbs() {
+  if (loading || !want.size) return; loading = true;
+  const keys = [...want]; want.clear();
+  try {
+    const st = (await db()).transaction('thumbs').objectStore('thumbs');
+    const blobs = await Promise.all(keys.map(k => reqP(st.get(k))));
+    keys.forEach((k, i) => { if (!blobs[i]) return; const u = URL.createObjectURL(blobs[i]); urls.set(k, u); const im = imgs.get(k); if (im) im.src = u; });
+    while (urls.size > 900) { const [k, u] = urls.entries().next().value; urls.delete(k); if (!imgs.has(k)) URL.revokeObjectURL(u); }
+  } catch (e) {}
+  loading = false; if (want.size) loadThumbs();
 }
 
-async function stages(items) {
-  const T = {get: [], get2: [], slice: [], stream: [], decode: [], encode: []}; let k = 0;
-  for (const it of items) {
-    if (stopFlag) break;
-    let a = now(); const f = await it.h.getFile(); T.get.push(now() - a);
-    a = now(); await it.h.getFile(); T.get2.push(now() - a);
-    a = now(); await f.slice(0, 131072).arrayBuffer(); T.slice.push(now() - a);
-    a = now(); const rd = f.stream().getReader(); await rd.read(); await rd.cancel(); T.stream.push(now() - a);
-    a = now(); const bmp = await createImageBitmap(f, {resizeWidth: 256, resizeQuality: 'medium'}); T.decode.push(now() - a);
-    a = now(); const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close(); await c.convertToBlob({type: 'image/webp', quality: 0.75}); T.encode.push(now() - a);
-    progress('2/4 Timing each step (one photo at a time)…', ++k, items.length); await tick();
+/* ---------- photo viewer ---------- */
+let vUrl = null;
+cv.addEventListener('click', async e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  const r = all.get(t.dataset.k); if (!r) return;
+  $('vImg').src = urls.get(r.key) || ''; $('viewer').hidden = false; $('vClose').focus();
+  const f = folderById(r.folderId);
+  const bits = [new Date(r.taken).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'}), fmtB(r.size), r.model, `${f ? f.name : ''}/${r.path}`].filter(Boolean);
+  $('vCap').textContent = bits.join(' · ') + (r.dateFrom === 'file' ? ' · date from file, not camera' : '');
+  if (r.h && f?.granted) { try { const file = await r.h.getFile(); if ($('viewer').hidden) return; if (vUrl) URL.revokeObjectURL(vUrl); vUrl = URL.createObjectURL(file); $('vImg').src = vUrl; } catch (e) {} }
+  else $('vCap').textContent += ' · Reconnect your folders to see it full size.';
+});
+function closeViewer() { $('viewer').hidden = true; $('vImg').removeAttribute('src'); if (vUrl) { URL.revokeObjectURL(vUrl); vUrl = null; } }
+$('vClose').onclick = closeViewer; $('viewer').addEventListener('click', e => { if (e.target.id === 'viewer' || e.target.classList.contains('vimg')) closeViewer(); });
+
+/* ---------- folders, access and filters ---------- */
+async function checkAccess(ask) {
+  let missing = 0;
+  for (const f of folders) {
+    try { let s = await f.handle.queryPermission({mode: 'read'}); if (s !== 'granted' && ask) s = await f.handle.requestPermission({mode: 'read'}); f.granted = s === 'granted'; }
+    catch (e) { f.granted = false; }
+    if (!f.granted) missing++;
   }
-  return T;
+  $('reconnectBox').hidden = !missing;
+  if (folders.some(f => f.granted)) scanAll();
 }
+$('reconnect').onclick = () => checkAccess(true);
 
-async function wholeRead(items) {
-  const ms = []; let bytes = 0, k = 0;
-  for (const it of items) { if (stopFlag) break; const a = now(); const f = await it.h.getFile(); const b = await f.arrayBuffer(); ms.push(now() - a); bytes += b.byteLength; progress('2/4 Timing whole-file reads…', ++k, items.length); await tick(); }
-  return {ms, bytes};
+async function addFolder() {
+  let h; try { h = await window.showDirectoryPicker({id: 'photos-add', mode: 'read'}); } catch (e) { if (e.name !== 'AbortError') snack("Couldn't open that folder. Try another one."); return; }
+  for (const f of folders) {
+    try { if (await f.handle.isSameEntry(h)) return snack(`${h.name} is already added.`); } catch (e) {}
+    try { if (await f.handle.resolve(h)) return snack(`${h.name} is inside ${f.name}, which is already added.`); } catch (e) {}
+    try { if (await h.resolve(f.handle)) return snack(`${h.name} contains ${f.name}. Remove ${f.name} first, then add ${h.name}.`); } catch (e) {}
+  }
+  const f = {id: folders.reduce((m, x) => Math.max(m, x.id), 0) + 1, name: h.name, handle: h, added: Date.now()};
+  const t = (await db()).transaction('folders', 'readwrite'); t.objectStore('folders').put(f); await done(t);
+  f.granted = true; folders.push(f); $('empty').hidden = true; $('openSheet').hidden = false;
+  renderSheet(); snack(`${h.name} added. Looking for photos…`); scanAll();
 }
+$('addFirst').onclick = addFolder; $('addFolder').onclick = addFolder;
+$('rescan').onclick = () => { if (folders.some(f => !f.granted)) checkAccess(true); else scanAll(); closeSheet(); };
 
-async function runBench(kind, fn, par, items, total) {
-  let done = 0, fails = 0; const t0 = now();
-  await pool(items, par, async it => { try { await fn(it); } catch (e) { fails++; } done++; if (done % 4 === 0) { const per = (now() - t0) / done; progress(`${kind === 'A' ? '3/4' : '4/4'} Import test ${kind}, ${par} at a time…`, done, items.length, `${Math.round(per)} ms per photo so far`); await tick(); } });
-  const per = (now() - t0) / Math.max(1, done);
-  const label = `${kind} · ${par} at a time`;
-  bench.push({kind, par, per, label}); drawChart();
-  set(kind === 'A' ? '3 · Import A: read start of file' : '4 · Import B: read whole file once', `${par} at a time`, `${Math.round(per)} ms/photo → all in ${fmtMs(per * total)}${fails ? ` (${fails} failed)` : ''}`);
+let removing = null;
+function askRemove(f) {
+  removing = f; $('cTitle').textContent = `Remove ${f.name}?`;
+  $('cText').textContent = 'Its photos and previews leave this app. The files on your phone stay untouched.';
+  $('confirm').hidden = false; $('cNo').focus();
 }
-
-async function run(dir, permNote) {
-  if (running) return; running = true; stopFlag = false; results.clear(); bench.length = 0; $('chartBox').hidden = true;
-  $('pick').disabled = $('useSaved').disabled = true; $('stop').disabled = false;
-  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  set('Setup', 'Folder', dir.name);
-  set('Setup', 'Browser', (navigator.userAgent.match(/(Chrome|SamsungBrowser|Firefox)\/[\d.]+/g) || ['unknown']).join(' '));
-  set('Setup', 'Running as', modeName());
-  set('Setup', 'Permission when opened', permNote);
-  try { await kvSet('dir', dir); await kvSet('when', new Date().toISOString()); } catch (e) {}
-
-  const L = await list(dir); const imgs = L.imgs; const N = imgs.length;
-  set('1 · Listing', 'JPEG photos', fmtN(N)); set('1 · Listing', 'Time', fmtMs(L.ms));
-  if (!N || stopFlag) return finish();
-
-  // disjoint samples spread across the library, so no photo is read twice (avoids cache effects)
-  const need = 20 + 12 + LEVELS.reduce((s, l) => s + l[1], 0) + LEVELS_B.reduce((s, l) => s + l[1], 0);
-  const pick = spread(imgs, need);
-  // interleave so each test gets photos from the whole date range
-  const buckets = [20, 12, ...LEVELS.map(l => l[1]), ...LEVELS_B.map(l => l[1])].map(() => []);
-  const sizes = [20, 12, ...LEVELS.map(l => l[1]), ...LEVELS_B.map(l => l[1])];
-  let bi = 0; for (const it of pick) { let tries = 0; while (buckets[bi].length >= sizes[bi] && tries++ < sizes.length) bi = (bi + 1) % sizes.length; buckets[bi].push(it); bi = (bi + 1) % sizes.length; }
-
-  const T = await stages(buckets[0]);
-  const S = '2 · One photo, step by step (median)';
-  set(S, 'Open file (getFile)', fmtMs(median(T.get)));
-  set(S, 'Open same file again', fmtMs(median(T.get2)));
-  set(S, 'Read first 128 KB', fmtMs(median(T.slice)));
-  set(S, 'Read first chunk via stream', fmtMs(median(T.stream)));
-  set(S, 'Decode + shrink', fmtMs(median(T.decode)));
-  set(S, 'Encode WebP thumbnail', fmtMs(median(T.encode)));
-  if (stopFlag) return finish();
-  const W = await wholeRead(buckets[1]);
-  set(S, 'Open + read whole file', `${fmtMs(median(W.ms))} (${(W.bytes / 1e6 / (avg(W.ms) * W.ms.length / 1000)).toFixed(0)} MB/s)`);
-
-  for (let i = 0; i < LEVELS.length && !stopFlag; i++) await runBench('A', importA, LEVELS[i][0], buckets[2 + i], N);
-  for (let i = 0; i < LEVELS_B.length && !stopFlag; i++) await runBench('B', importB, LEVELS_B[i][0], buckets[2 + LEVELS.length + i], N);
-
-  if (bench.length) { const best = bench.reduce((a, b) => b.per < a.per ? b : a); set('Best', 'Fastest setting', `${best.label}: ${Math.round(best.per)} ms/photo`); set('Best', 'Full import estimate', fmtMs(best.per * N)); }
-  finish();
-}
-
-async function finish() {
-  try { set('Storage', 'Persistent storage', (await navigator.storage.persisted()) ? 'yes' : 'no'); } catch (e) {}
-  progress(stopFlag ? 'Stopped.' : 'Done. Copy the report and paste it into the chat.', null, 1);
-  $('pick').disabled = $('useSaved').disabled = false; $('stop').disabled = true; running = false;
-  try { await wake?.release(); } catch (e) {}
-}
-
-function report() { let t = 'Photo probe 2 report\n'; for (const [sec, rows] of results) { t += `\n[${sec}]\n`; for (const [l, v] of rows) t += `${l}: ${v}\n`; } return t; }
-function modeName() { return matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser tab'; }
-
-let loadState = 'no saved folder';
-async function showSaved() {
-  $('mode').textContent = modeName();
-  $('installHint').hidden = modeName() === 'installed app';
-  let h; try { h = await kvGet('dir'); } catch (e) { return; }
-  if (!h) return;
-  $('useSaved').hidden = false;
-  let when = ''; try { when = new Date(await kvGet('when')).toLocaleString(); } catch (e) {}
-  try {
-    loadState = await h.queryPermission({mode: 'read'});
-    $('savedLine').innerHTML = `Saved folder <b>${esc(h.name)}</b> (last used ${esc(when)}). Access right now: ` + (loadState === 'granted' ? '<span class="good">granted, no prompt needed</span>' : `<span class="bad">${esc(loadState)}, needs a tap to confirm</span>`);
-  } catch (e) { $('savedLine').textContent = `Saved folder ${h.name}; could not check access (${e.name}).`; }
-}
-
-$('pick').onclick = async () => {
-  try { const d = await window.showDirectoryPicker({id: 'photo-probe', mode: 'read', startIn: 'pictures'}); run(d, 'new folder chosen'); }
-  catch (e) { if (e.name !== 'AbortError') $('phase').textContent = `Folder picker failed: ${e.name}. ${e.message}`; }
-};
-$('useSaved').onclick = async () => {
-  try {
-    const h = await kvGet('dir'); const before = await h.queryPermission({mode: 'read'});
-    const after = before === 'granted' ? before : await h.requestPermission({mode: 'read'});
-    if (after !== 'granted') { $('phase').textContent = 'Permission was not granted.'; return; }
-    run(h, before === 'granted' ? 'granted without asking' : `asked once (${before} → ${after})`);
-  } catch (e) { $('phase').textContent = `Could not reopen saved folder: ${e.name}. ${e.message}`; }
-};
-$('stop').onclick = () => { stopFlag = true; $('phase').textContent = 'Stopping after the current photo…'; };
-$('copy').onclick = async () => {
-  const t = report();
-  try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied.'; }
-  catch (e) { $('reportTxt').hidden = false; $('reportTxt').value = t; $('reportTxt').select(); $('copied').textContent = 'Select all and copy from the box below.'; }
+$('cNo').onclick = () => { $('confirm').hidden = true; removing = null; };
+$('cYes').onclick = async () => {
+  const f = removing; $('confirm').hidden = true; if (!f) return;
+  queue = queue.filter(r => r.folderId !== f.id);
+  const dels = [...all.values()].filter(r => r.folderId === f.id).map(r => r.key);
+  dels.forEach(k => all.delete(k)); await bulk([], dels);
+  const t = (await db()).transaction('folders', 'readwrite'); t.objectStore('folders').delete(f.id); await done(t);
+  folders = folders.filter(x => x !== f); rebuildView(); renderSheet();
+  if (!folders.length) { closeSheet(); showEmpty(); }
+  snack(`${f.name} removed.`);
 };
 
-const problems = [];
-if (!window.isSecureContext) problems.push('This page must be opened over HTTPS.');
-if (!('showDirectoryPicker' in window)) problems.push('This browser has no folder access. Use Chrome on Android, version 132 or newer.');
-if (window.self !== window.top) problems.push('This page is inside a frame, where the folder picker is blocked. Open it directly in Chrome.');
-if (problems.length) { $('support').hidden = false; $('supportMsg').textContent = problems.join(' '); }
+function renderSheet() {
+  const L = $('folderList'); L.innerHTML = '';
+  for (const f of folders) {
+    let shown = 0, small = 0, err = 0, wait = 0, type = 0;
+    for (const r of all.values()) if (r.folderId === f.id) { if (visible(r)) shown++; else if (!settings.formats.includes(fmtOf(r.ext))) type++; else if (r.status === 'small' || (r.status === 'done' && r.size < settings.minSize)) small++; else if (r.status === 'error') err++; else if (r.status === 'new') wait++; }
+    const row = document.createElement('div'); row.className = 'xn-row';
+    row.innerHTML = ico('folder');
+    const m = document.createElement('div'); m.className = 'xn-row-main';
+    const a = document.createElement('div'); a.className = 'xn-row-title'; a.textContent = f.name;
+    const b = document.createElement('div'); b.className = 'xn-row-sub';
+    b.textContent = [`${fmtN(shown)} shown`, wait && `${fmtN(wait)} to import`, small && `${fmtN(small)} too small`, type && `${fmtN(type)} left out by type`, err && `${fmtN(err)} couldn't be read`, !f.granted && 'needs reconnecting'].filter(Boolean).join(' · ');
+    m.append(a, b);
+    const x = document.createElement('button'); x.className = 'xn-pill-danger'; x.textContent = 'Remove'; x.onclick = () => askRemove(f);
+    row.append(m, x); L.append(row);
+  }
+  $('sizeChips').innerHTML = SIZES.map(([v, l]) => `<button class="xn-chip ${settings.minSize === v ? 'xn-chip-active' : ''}" data-size="${v}" aria-pressed="${settings.minSize === v}">${settings.minSize === v ? ico('check') : ''}${l}</button>`).join('');
+  $('typeChips').innerHTML = TYPES.map(([v, l]) => { const on = settings.formats.includes(v); return `<button class="xn-chip ${on ? 'xn-chip-active' : ''}" data-type="${v}" aria-pressed="${on}">${on ? ico('check') : ''}${l}</button>`; }).join('');
+}
+async function changed() { try { await kvSet('settings', settings); } catch (e) {} rebuildView(); renderSheet(); startImport(); }
+$('sizeChips').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; settings.minSize = +b.dataset.size; changed(); };
+$('typeChips').onclick = e => { const b = e.target.closest('[data-type]'); if (!b) return; const v = b.dataset.type; settings.formats = settings.formats.includes(v) ? settings.formats.filter(x => x !== v) : [...settings.formats, v]; changed(); };
+
+function openSheet() { renderSheet(); $('sheet').hidden = false; $('closeSheet').focus(); }
+function closeSheet() { $('sheet').hidden = true; }
+$('openSheet').onclick = openSheet; $('closeSheet').onclick = closeSheet; $('doneSheet').onclick = closeSheet;
+$('sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('viewer').hidden) closeViewer(); else if (!$('confirm').hidden) $('cNo').click(); else if (!$('sheet').hidden) closeSheet(); });
+
+function showEmpty() { $('empty').hidden = false; $('openSheet').hidden = true; $('reconnectBox').hidden = true; $('progress').hidden = true; $('noMatch').hidden = true; }
+
+/* ---------- start ---------- */
+async function init() {
+  if (!('showDirectoryPicker' in window) || window.self !== window.top) {
+    $('unsupported').hidden = false;
+    $('unsupported').innerHTML = ico('warn', 20) + '<div>This browser can\'t open folders. Open this page in Chrome on Android (version 132 or newer), in its own tab.</div>';
+    $('addFirst').disabled = true;
+  }
+  try { const s = await kvGet('settings'); if (s) settings = {...settings, ...s}; } catch (e) {}
+  try { folders = (await getAll('folders')).sort((a, b) => a.id - b.id); for (const r of await getAll('photos')) all.set(r.key, r); }
+  catch (e) { snack("Couldn't open the app's storage. Reload the page."); }
+  rebuildView();
+  if (!folders.length) { showEmpty(); return; }
+  $('openSheet').hidden = false;
+  try { await navigator.storage?.persist?.(); } catch (e) {}
+  checkAccess(false);
+}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-showSaved();
+init();
 }
 </script>
 </body>
