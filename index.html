@@ -1230,7 +1230,7 @@ document.addEventListener('click', e => {
   else if (fx === 'clear-date') { form.from = ''; form.to = ''; $('fFrom').value = ''; $('fTo').value = ''; formChanged(false); }
   else if (fx === 'clear') { form[k] = []; formChanged(true); }
   else if (fx === 'rm') { form[k].splice(+b.dataset.i, 1); formChanged(true); }
-  else if (fx === 'toggle') { fOpen = fOpen === k ? null : k; fQ = ''; formChanged(true); if (fOpen) $('fSearch')?.focus(); }
+  else if (fx === 'toggle') { fOpen = fOpen === k ? null : k; fQ = ''; formChanged(true); }   // no autofocus: the keyboard only opens when the search field is tapped
   else if (fx === 'opt') {
     const n = fOpts[k][+b.dataset.i][0], sel = form[k];
     form[k] = sel.includes(n) ? sel.filter(x => x !== n) : [...sel, n];
@@ -1251,7 +1251,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.4.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.4.1';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
