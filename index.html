@@ -3,15 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Photo probe</title>
+<meta name="theme-color" content="#e8251a">
+<title>Photo probe 2</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a test instrument — terse, factual, numbers first.
-   IDEA: a bench meter you plug into a folder; one big readout, strips of measurements.
-   PICTURE: the live counter + progress bar is the picture; sample thumbnails below.
+   IDEA: a bench meter; one big readout, then strips of measurements.
+   PICTURE: live counter + progress bar, then a bar chart of ms per photo by setting.
    COLOUR and TYPE: steel panel, black ink, alarm red accent; Inter Tight + Inter.
-   LAYOUT: single column on phone, readout first, controls, then results table and grid. */
+   LAYOUT: single column; status, controls, results, chart. */
 :root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#1f2327);--ink:light-dark(#0d0f11,#eef1f3);--mute:light-dark(#56606a,#9aa4ad);--line:light-dark(#c2c9cf,#2e343a);--red:#e8251a;--ok:light-dark(#0f7a3a,#4fd08a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -29,20 +32,18 @@ p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
 button{font:600 16px Inter,sans-serif;min-height:48px;padding:0 20px;border-radius:10px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
 button.primary{background:var(--red);border-color:var(--red);color:#fff}
 button:disabled{opacity:.4}
-button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-label{display:flex;gap:8px;align-items:center;font-size:15px}
-input[type=number]{font:16px Inter,sans-serif;width:90px;min-height:44px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .warn{border-color:var(--red)}.warn h2{color:var(--red)}
 .good{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td{padding:7px 0;border-bottom:1px solid var(--line);vertical-align:top}
 td:last-child{text-align:right;font-variant-numeric:tabular-nums;padding-left:12px}
 tr.sec td{font-weight:600;padding-top:16px;border-bottom:2px solid var(--ink)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:4px}
-.grid div{aspect-ratio:1;background:var(--line);overflow:hidden;border-radius:4px}
-.grid img{width:100%;height:100%;object-fit:cover;display:block}
-.r6{transform:rotate(90deg)}.r3{transform:rotate(180deg)}.r8{transform:rotate(270deg)}
+.chart{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center;font-size:14px}
+.chart .t{height:18px;background:var(--line);border-radius:4px;overflow:hidden}
+.chart .t>i{display:block;height:100%;background:var(--red)}
+.chart .t.b>i{background:var(--ink)}
+.chart .v{font-variant-numeric:tabular-nums;white-space:nowrap}
 textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.bar>i{transition:none}}
@@ -50,36 +51,36 @@ textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;backgr
 </head>
 <body>
 <main>
-<h1>Photo probe</h1>
-<p class="mute">Measures how a web app copes with your photo folder: scan speed, metadata, thumbnails, storage. Nothing leaves your phone.</p>
+<h1>Photo probe 2</h1>
+<p class="mute">Finds the fastest way to import your photos, and tests whether folder access is remembered when the page is installed as an app. About 5 minutes. Nothing leaves your phone.</p>
 
 <section class="panel warn" id="support" hidden><h2>Can't run here</h2><p id="supportMsg"></p></section>
 
-<section class="panel" id="savedBox" hidden>
-  <h2>Saved folder</h2>
-  <p>Folder <b id="savedName"></b>, last scanned <span id="savedWhen"></span>.</p>
-  <p>Permission on reopening: <span id="permState"></span></p>
-  <div class="row"><button class="primary" id="reconnect">Rescan this folder</button></div>
+<section class="panel">
+  <h2>Folder access</h2>
+  <p>Running as: <b id="mode"></b></p>
+  <p id="savedLine">No saved folder yet.</p>
+  <p class="mute" id="installHint">To test the installed app: Chrome menu ⋮ → <b>Add to home screen</b> → <b>Install</b>. Open it from the home screen, run the test once, close it, reopen it and check this box.</p>
 </section>
 
 <section class="panel">
-  <div class="phase" id="phase">Ready. Choose your DCIM folder to start.</div>
+  <div class="phase" id="phase">Ready.</div>
   <div class="readout" id="count">0</div>
-  <div class="mute" id="sub">photos found</div>
+  <div class="mute" id="sub">photos in folder</div>
   <div class="bar"><i id="bar"></i></div>
   <div class="mute" id="rate">&nbsp;</div>
   <div class="row" style="margin-top:14px">
-    <button class="primary" id="pick">Choose folder</button>
+    <button class="primary" id="useSaved" hidden>Use saved folder</button>
+    <button id="pick">Choose folder</button>
     <button id="stop" disabled>Stop</button>
   </div>
-  <details style="margin-top:14px"><summary>Options</summary>
-    <div class="row" style="margin-top:10px">
-      <label>EXIF sample <input type="number" id="nExif" value="500" min="20" max="5000"></label>
-      <label>Thumbnail sample <input type="number" id="nThumb" value="120" min="12" max="1000"></label>
-      <label><input type="checkbox" id="skipHidden" checked> Skip hidden folders (.thumbnails, .trash)</label>
-    </div>
-  </details>
-  <p class="mute" style="margin-top:12px">Keep the screen on and this tab in front while it runs. Android slows down background tabs.</p>
+  <p class="mute" style="margin-top:12px">Keep the screen on and this app in front while it runs.</p>
+</section>
+
+<section class="panel" id="chartBox" hidden>
+  <h2>Import speed by setting</h2>
+  <p class="mute">Milliseconds per photo for the full import step (open, read EXIF, make thumbnail). Shorter is better. Red: read start of file only. Black: read whole file once.</p>
+  <div class="chart" id="chart"></div>
 </section>
 
 <section class="panel" id="resBox" hidden>
@@ -88,56 +89,45 @@ textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;backgr
   <div class="row" style="margin-top:14px"><button id="copy">Copy report</button><span class="mute" id="copied"></span></div>
   <textarea id="reportTxt" hidden readonly></textarea>
 </section>
-
-<section class="panel" id="gridBox" hidden>
-  <div class="row" style="justify-content:space-between;margin-bottom:10px">
-    <h2 style="margin:0" id="gridTitle">Sample thumbnails</h2>
-    <button id="toggle">Show embedded previews</button>
-  </div>
-  <p class="mute" id="gridNote">Made by decoding the full photo (256 px wide, WebP).</p>
-  <div class="grid" id="grid"></div>
-</section>
 </main>
 
 <script>
 {
 const $ = id => document.getElementById(id);
-const IMG = new Set(['jpg','jpeg','png','webp','gif','heic','heif','avif','bmp','dng']);
-const VID = new Set(['mp4','mov','3gp','mkv','webm','avi']);
-let stopFlag = false, running = false, wake = null, showEmbedded = false, samples = [];
-const results = new Map();
+let stopFlag = false, running = false, wake = null;
+const results = new Map(), bench = [];
+const LEVELS = [[1, 24], [2, 32], [4, 48], [8, 64], [16, 96]];   // [parallel, photos]
+const LEVELS_B = [[4, 48], [8, 64]];
 
-/* ---------- small helpers ---------- */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tick = () => new Promise(r => setTimeout(r, 0));
 const now = () => performance.now();
 const fmtN = n => Math.round(n).toLocaleString('en-US');
-const fmtMs = ms => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms/1000).toFixed(1)} s` : `${Math.floor(ms/60000)} min ${Math.round(ms%60000/1000)} s`;
-const fmtB = b => b > 1e9 ? `${(b/1e9).toFixed(2)} GB` : b > 1e6 ? `${(b/1e6).toFixed(1)} MB` : `${(b/1e3).toFixed(1)} KB`;
-const pct = (a, b) => b ? `${Math.round(a/b*100)}%` : '–';
+const fmtMs = ms => ms < 1000 ? `${Math.round(ms)} ms` : ms < 60000 ? `${(ms/1000).toFixed(1)} s` : ms < 3600000 ? `${Math.floor(ms/60000)} min ${Math.round(ms%60000/1000)} s` : `${Math.floor(ms/3600000)} h ${Math.round(ms%3600000/60000)} min`;
 const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : 0;
-function spread(list, n) { if (list.length <= n) return list.slice(); const out = [], step = list.length / n; for (let i = 0; i < n; i++) out.push(list[Math.floor(i * step)]); return out; }
+const median = a => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 async function pool(items, n, fn) { let i = 0; await Promise.all(Array.from({length: n}, async () => { while (i < items.length && !stopFlag) { const k = i++; await fn(items[k], k); } })); }
+function spread(list, n) { if (list.length <= n) return list.slice(); const out = [], step = list.length / n; for (let i = 0; i < n; i++) out.push(list[Math.floor(i * step)]); return out; }
 
-function set(section, label, value) { if (!results.has(section)) results.set(section, []); const s = results.get(section); const e = s.find(x => x[0] === label); e ? e[1] = value : s.push([label, value]); render(); }
+function set(sec, label, value) { if (!results.has(sec)) results.set(sec, []); const s = results.get(sec); const e = s.find(x => x[0] === label); e ? e[1] = value : s.push([label, value]); render(); }
 function render() {
-  $('resBox').hidden = false;
-  let h = '';
+  $('resBox').hidden = false; let h = '';
   for (const [sec, rows] of results) { h += `<tr class="sec"><td colspan="2">${esc(sec)}</td></tr>`; for (const [l, v] of rows) h += `<tr><td>${esc(l)}</td><td>${esc(v)}</td></tr>`; }
   $('res').innerHTML = h;
 }
-function progress(phase, n, total, extra) {
-  $('phase').textContent = phase; $('count').textContent = fmtN(n);
-  $('bar').style.width = total ? `${Math.min(100, n/total*100)}%` : '0';
-  $('rate').textContent = extra || ' ';
+function progress(phase, n, total, extra) { $('phase').textContent = phase; if (n != null) $('count').textContent = fmtN(n); $('bar').style.width = total ? `${Math.min(100, n/total*100)}%` : '0'; $('rate').textContent = extra || ' '; }
+function drawChart() {
+  if (!bench.length) return; $('chartBox').hidden = false;
+  const max = Math.max(...bench.map(b => b.per));
+  $('chart').innerHTML = bench.map(b => `<span>${esc(b.label)}</span><div class="t ${b.kind === 'B' ? 'b' : ''}"><i style="width:${(b.per / max * 100).toFixed(1)}%"></i></div><span class="v">${Math.round(b.per)} ms</span>`).join('');
 }
 
-/* ---------- IndexedDB key-value ---------- */
+/* IndexedDB (same store as probe 1, so the saved folder carries over) */
 function db() { return new Promise((res, rej) => { const r = indexedDB.open('photo-probe', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function kvGet(k) { const d = await db(); return new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
 async function kvSet(k, v) { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 
-/* ---------- minimal EXIF reader (JPEG APP1) ---------- */
+/* EXIF reader (JPEG APP1), same as probe 1 */
 function parseExif(buf) {
   const v = new DataView(buf), out = {};
   try {
@@ -145,8 +135,7 @@ function parseExif(buf) {
     let p = 2;
     while (p + 4 <= v.byteLength) {
       if (v.getUint8(p) !== 0xFF) break;
-      const m = v.getUint8(p + 1);
-      if (m === 0xDA || m === 0xD9) break;
+      const m = v.getUint8(p + 1); if (m === 0xDA || m === 0xD9) break;
       const len = v.getUint16(p + 2);
       if (m === 0xE1 && p + 10 <= v.byteLength && v.getUint32(p + 4) === 0x45786966 && v.getUint16(p + 8) === 0) { readTiff(v, p + 10, out); break; }
       p += 2 + len;
@@ -164,225 +153,156 @@ function readTiff(v, t, out) {
   const str = g => { const o = g.count > 4 ? t + u32(g.e + 8) : g.e + 8; let s = ''; for (let i = 0; i < g.count - 1 && o + i < L; i++) s += String.fromCharCode(v.getUint8(o + i)); return s.replace(/\0/g, '').trim(); };
   const i0 = ifd(u32(t + 4)); if (!i0) return; const T = i0.tags;
   if (T[0x0112]) out.orient = val(T[0x0112]);
-  if (T[0x010F]) out.make = str(T[0x010F]);
   if (T[0x0110]) out.model = str(T[0x0110]);
   if (T[0x8769]) { const ex = ifd(val(T[0x8769])); const d = ex && (ex.tags[0x9003] || ex.tags[0x9004]); if (d) out.date = str(d); }
-  if (!out.date && T[0x0132]) out.date = str(T[0x0132]);
   if (T[0x8825]) { const g = ifd(val(T[0x8825])); if (g && g.tags[0x0002]) out.gps = true; }
-  if (i0.next) { const i1 = ifd(i0.next); if (i1 && i1.tags[0x0201] && i1.tags[0x0202]) { out.thumbOff = t + val(i1.tags[0x0201]); out.thumbLen = val(i1.tags[0x0202]); } }
 }
 
-/* ---------- phases ---------- */
-async function enumerate(dir) {
-  const skipHidden = $('skipHidden').checked;
-  const st = {files: 0, images: [], videos: 0, other: 0, dirs: 0, hidden: 0, ext: {}, top: {}};
-  const t0 = now();
-  async function walk(d, path, top) {
-    for await (const [name, h] of d.entries()) {
-      if (stopFlag) return;
-      if (h.kind === 'directory') {
-        if (skipHidden && name.startsWith('.')) { st.hidden++; continue; }
-        st.dirs++; await walk(h, path + name + '/', top || name);
-      } else {
-        st.files++;
-        const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
-        if (IMG.has(ext)) { st.images.push({h, path: path + name, ext}); st.ext[ext] = (st.ext[ext] || 0) + 1; const k = top || '(top level)'; st.top[k] = (st.top[k] || 0) + 1; }
-        else if (VID.has(ext)) st.videos++; else st.other++;
-        if (st.files % 250 === 0) { progress('1/4 Listing files…', st.images.length, 0, `${fmtN(st.files)} files checked · ${fmtMs(now() - t0)}`); await tick(); }
-      }
-    }
-  }
-  await walk(dir, '', '');
-  st.ms = now() - t0; return st;
-}
-
-async function metadata(images) {
-  const t0 = now(); let done = 0, bytes = 0, oldest = Infinity, newest = 0, fails = 0;
-  await pool(images, 8, async it => {
-    try { const f = await it.h.getFile(); it.size = f.size; it.mtime = f.lastModified; bytes += f.size; oldest = Math.min(oldest, f.lastModified); newest = Math.max(newest, f.lastModified); }
-    catch (e) { fails++; }
-    if (++done % 200 === 0) { const el = now() - t0; progress('2/4 Reading file sizes and dates…', done, images.length, `${fmtN(done / el * 1000)} files/s · about ${fmtMs((images.length - done) / done * el)} left`); await tick(); }
-  });
-  return {ms: now() - t0, bytes, oldest, newest, fails, done};
-}
-
-async function exifPass(list) {
-  const t0 = now(), times = [], r = {date: 0, gps: 0, thumb: 0, thumbBytes: [], models: {}, n: 0};
-  for (const it of list) {
-    if (stopFlag) break;
-    const a = now();
-    try {
-      const f = await it.h.getFile(); const ex = parseExif(await f.slice(0, 131072).arrayBuffer());
-      times.push(now() - a); r.n++;
-      if (ex.date) r.date++; if (ex.gps) r.gps++;
-      if (ex.thumbLen) { r.thumb++; r.thumbBytes.push(ex.thumbLen); }
-      if (ex.model) r.models[ex.model] = (r.models[ex.model] || 0) + 1;
-    } catch (e) {}
-    if (r.n % 20 === 0) { progress('3/4 Reading EXIF from a sample…', r.n, list.length, `${Math.round(avg(times))} ms per photo`); await tick(); }
-  }
-  r.ms = now() - t0; r.avgMs = avg(times); return r;
-}
-
-async function thumbFull(it) {
-  const f = await it.h.getFile();
-  const bmp = await createImageBitmap(f, {resizeWidth: 256, resizeQuality: 'medium'});
+async function thumb(src) {
+  const bmp = await createImageBitmap(src, {resizeWidth: 256, resizeQuality: 'medium'});
   const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
   return c.convertToBlob({type: 'image/webp', quality: 0.75});
 }
-async function thumbEmbedded(it) {
-  const f = await it.h.getFile(); const ex = parseExif(await f.slice(0, 131072).arrayBuffer());
-  if (!ex.thumbLen) return null;
-  const blob = f.slice(ex.thumbOff, ex.thumbOff + ex.thumbLen, 'image/jpeg');
-  const bmp = await createImageBitmap(blob); bmp.close();
-  return {blob, orient: ex.orient || 1};
-}
+// A: read only the first 128 KB for EXIF, decode from the File
+async function importA(it) { const f = await it.h.getFile(); parseExif(await f.slice(0, 131072).arrayBuffer()); await thumb(f); }
+// B: read the whole file into memory once, use it for both
+async function importB(it) { const f = await it.h.getFile(); const buf = await f.arrayBuffer(); parseExif(buf); await thumb(new Blob([buf], {type: 'image/jpeg'})); }
 
-async function thumbPass(list) {
-  const r = {ok: 0, fail: {}, sizes: [], seqMs: 0, seqN: 0, parMs: 0, parN: 0, embMs: 0, embN: 0, embMiss: 0};
-  samples.forEach(s => { s.full && URL.revokeObjectURL(s.full); s.emb && URL.revokeObjectURL(s.emb); }); samples = [];
-  let done = 0; const total = list.length * 2;
-  const one = async it => {
-    const s = {path: it.path};
-    try { const b = await thumbFull(it); r.ok++; r.sizes.push(b.size); s.full = URL.createObjectURL(b); }
-    catch (e) { r.fail[it.ext] = (r.fail[it.ext] || 0) + 1; }
-    samples.push(s);
-    if (++done % 5 === 0) { progress('4/4 Building sample thumbnails…', done, total, `${r.ok} made, ${Object.values(r.fail).reduce((a, b) => a + b, 0)} failed`); await tick(); }
-  };
-  const seq = list.slice(0, Math.ceil(list.length / 3)), par = list.slice(seq.length);
-  let t = now(); for (const it of seq) { if (stopFlag) break; await one(it); } r.seqMs = now() - t; r.seqN = seq.length;
-  t = now(); await pool(par, 4, one); r.parMs = now() - t; r.parN = par.length;
-  t = now();
-  await pool(list, 4, async (it, k) => {
-    try { const e = await thumbEmbedded(it); if (e) { r.embN++; const s = samples.find(x => x.path === it.path); if (s) { s.emb = URL.createObjectURL(e.blob); s.orient = e.orient; } } else r.embMiss++; }
-    catch (e) { r.embMiss++; }
-    if (++done % 5 === 0) { progress('4/4 Testing embedded previews…', done, total); await tick(); }
-  });
-  r.embMs = now() - t; return r;
-}
-
-/* ---------- main run ---------- */
-async function run(dir, permNote) {
-  if (running) return; running = true; stopFlag = false; results.clear();
-  $('pick').disabled = $('reconnect').disabled = true; $('stop').disabled = false; $('gridBox').hidden = true;
-  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
-  const started = new Date();
-  set('Setup', 'Folder', dir.name);
-  set('Setup', 'Browser', (navigator.userAgent.match(/(Chrome|SamsungBrowser|Firefox|Edg)\/[\d.]+/g) || ['unknown']).join(' '));
-  set('Setup', 'Date', started.toISOString().slice(0, 16).replace('T', ' '));
-  if (permNote) set('Setup', 'Permission on reopen', permNote);
-  try {
-    await kvSet('dir', dir); await kvSet('when', started.toISOString());
-    set('Setup', 'Folder remembered', 'yes');
-  } catch (e) { set('Setup', 'Folder remembered', 'no: ' + e.name); }
-
-  const st = await enumerate(dir);
-  const imgs = st.images;
-  $('count').textContent = fmtN(imgs.length);
-  set('1 · Listing', 'Photos found', fmtN(imgs.length));
-  set('1 · Listing', 'Videos / other files', `${fmtN(st.videos)} / ${fmtN(st.other)}`);
-  set('1 · Listing', 'Folders walked (hidden skipped)', `${fmtN(st.dirs)} (${st.hidden})`);
-  set('1 · Listing', 'Time', fmtMs(st.ms));
-  set('1 · Listing', 'File types', Object.entries(st.ext).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${fmtN(n)}`).join(', ') || '–');
-  set('1 · Listing', 'By folder', Object.entries(st.top).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `${k} ${fmtN(n)}`).join(', ') || '–');
-  if (!imgs.length || stopFlag) return finish();
-
-  const md = await metadata(imgs);
-  set('2 · Sizes and dates', 'Time for all photos', fmtMs(md.ms));
-  set('2 · Sizes and dates', 'Speed', `${fmtN(md.done / md.ms * 1000)} files/s`);
-  set('2 · Sizes and dates', 'Total size', fmtB(md.bytes));
-  if (md.newest) set('2 · Sizes and dates', 'File dates', `${new Date(md.oldest).toISOString().slice(0, 10)} → ${new Date(md.newest).toISOString().slice(0, 10)}`);
-  if (md.fails) set('2 · Sizes and dates', 'Unreadable files', fmtN(md.fails));
-  set('2 · Sizes and dates', 'Estimated rescan (steps 1+2)', fmtMs(st.ms + md.ms));
-  if (stopFlag) return finish();
-
-  const jpgs = imgs.filter(i => i.ext === 'jpg' || i.ext === 'jpeg');
-  const ex = await exifPass(spread(jpgs, +$('nExif').value || 500));
-  if (ex.n) {
-    set('3 · EXIF (JPEG sample)', 'Sample size', fmtN(ex.n));
-    set('3 · EXIF (JPEG sample)', 'Per photo', `${ex.avgMs.toFixed(1)} ms`);
-    set('3 · EXIF (JPEG sample)', `Estimate for all ${fmtN(jpgs.length)} JPEGs`, fmtMs(ex.avgMs * jpgs.length));
-    set('3 · EXIF (JPEG sample)', 'With capture date', pct(ex.date, ex.n));
-    set('3 · EXIF (JPEG sample)', 'With GPS', pct(ex.gps, ex.n));
-    set('3 · EXIF (JPEG sample)', 'With embedded preview', `${pct(ex.thumb, ex.n)} (avg ${fmtB(avg(ex.thumbBytes))})`);
-    set('3 · EXIF (JPEG sample)', 'Cameras', Object.entries(ex.models).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${k} ${n}`).join(', ') || '–');
+/* ---------- phases ---------- */
+async function list(dir) {
+  const imgs = []; let files = 0; const t0 = now();
+  async function walk(d) {
+    for await (const [name, h] of d.entries()) {
+      if (stopFlag) return;
+      if (h.kind === 'directory') { if (!name.startsWith('.')) await walk(h); continue; }
+      files++; const ext = name.split('.').pop().toLowerCase();
+      if (ext === 'jpg' || ext === 'jpeg') imgs.push({h, name});
+      if (files % 250 === 0) { progress('1/4 Listing files…', imgs.length, 0, fmtMs(now() - t0)); await tick(); }
+    }
   }
-  if (stopFlag) return finish();
+  await walk(dir); return {imgs, files, ms: now() - t0};
+}
 
-  const th = await thumbPass(spread(imgs, +$('nThumb').value || 120));
-  const seqPer = th.seqMs / Math.max(1, th.seqN), parPer = th.parMs / Math.max(1, th.parN), embPer = th.embMs / Math.max(1, th.embN + th.embMiss);
-  const fails = Object.entries(th.fail);
-  set('4 · Thumbnails (sample)', 'Made / failed', `${th.ok} / ${fails.reduce((a, b) => a + b[1], 0)}${fails.length ? ' (' + fails.map(([k, n]) => `${k} ${n}`).join(', ') + ')' : ''}`);
-  set('4 · Thumbnails (sample)', 'Full decode, one at a time', `${Math.round(seqPer)} ms per photo`);
-  set('4 · Thumbnails (sample)', 'Full decode, 4 in parallel', `${Math.round(parPer)} ms per photo`);
-  set('4 · Thumbnails (sample)', `Estimate for all ${fmtN(imgs.length)} photos`, fmtMs(Math.min(seqPer, parPer) * imgs.length));
-  set('4 · Thumbnails (sample)', 'Average thumbnail size', fmtB(avg(th.sizes)));
-  set('4 · Thumbnails (sample)', 'Estimated thumbnail storage', fmtB(avg(th.sizes) * imgs.length));
-  set('4 · Thumbnails (sample)', 'Embedded previews found', pct(th.embN, th.embN + th.embMiss));
-  set('4 · Thumbnails (sample)', 'Embedded preview, 4 in parallel', `${Math.round(embPer)} ms per photo`);
-  set('4 · Thumbnails (sample)', 'Estimate for all, embedded', fmtMs(embPer * imgs.length));
-  showGrid();
+async function stages(items) {
+  const T = {get: [], get2: [], slice: [], stream: [], decode: [], encode: []}; let k = 0;
+  for (const it of items) {
+    if (stopFlag) break;
+    let a = now(); const f = await it.h.getFile(); T.get.push(now() - a);
+    a = now(); await it.h.getFile(); T.get2.push(now() - a);
+    a = now(); await f.slice(0, 131072).arrayBuffer(); T.slice.push(now() - a);
+    a = now(); const rd = f.stream().getReader(); await rd.read(); await rd.cancel(); T.stream.push(now() - a);
+    a = now(); const bmp = await createImageBitmap(f, {resizeWidth: 256, resizeQuality: 'medium'}); T.decode.push(now() - a);
+    a = now(); const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close(); await c.convertToBlob({type: 'image/webp', quality: 0.75}); T.encode.push(now() - a);
+    progress('2/4 Timing each step (one photo at a time)…', ++k, items.length); await tick();
+  }
+  return T;
+}
+
+async function wholeRead(items) {
+  const ms = []; let bytes = 0, k = 0;
+  for (const it of items) { if (stopFlag) break; const a = now(); const f = await it.h.getFile(); const b = await f.arrayBuffer(); ms.push(now() - a); bytes += b.byteLength; progress('2/4 Timing whole-file reads…', ++k, items.length); await tick(); }
+  return {ms, bytes};
+}
+
+async function runBench(kind, fn, par, items, total) {
+  let done = 0, fails = 0; const t0 = now();
+  await pool(items, par, async it => { try { await fn(it); } catch (e) { fails++; } done++; if (done % 4 === 0) { const per = (now() - t0) / done; progress(`${kind === 'A' ? '3/4' : '4/4'} Import test ${kind}, ${par} at a time…`, done, items.length, `${Math.round(per)} ms per photo so far`); await tick(); } });
+  const per = (now() - t0) / Math.max(1, done);
+  const label = `${kind} · ${par} at a time`;
+  bench.push({kind, par, per, label}); drawChart();
+  set(kind === 'A' ? '3 · Import A: read start of file' : '4 · Import B: read whole file once', `${par} at a time`, `${Math.round(per)} ms/photo → all in ${fmtMs(per * total)}${fails ? ` (${fails} failed)` : ''}`);
+}
+
+async function run(dir, permNote) {
+  if (running) return; running = true; stopFlag = false; results.clear(); bench.length = 0; $('chartBox').hidden = true;
+  $('pick').disabled = $('useSaved').disabled = true; $('stop').disabled = false;
+  try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
+  set('Setup', 'Folder', dir.name);
+  set('Setup', 'Browser', (navigator.userAgent.match(/(Chrome|SamsungBrowser|Firefox)\/[\d.]+/g) || ['unknown']).join(' '));
+  set('Setup', 'Running as', modeName());
+  set('Setup', 'Permission when opened', permNote);
+  try { await kvSet('dir', dir); await kvSet('when', new Date().toISOString()); } catch (e) {}
+
+  const L = await list(dir); const imgs = L.imgs; const N = imgs.length;
+  set('1 · Listing', 'JPEG photos', fmtN(N)); set('1 · Listing', 'Time', fmtMs(L.ms));
+  if (!N || stopFlag) return finish();
+
+  // disjoint samples spread across the library, so no photo is read twice (avoids cache effects)
+  const need = 20 + 12 + LEVELS.reduce((s, l) => s + l[1], 0) + LEVELS_B.reduce((s, l) => s + l[1], 0);
+  const pick = spread(imgs, need);
+  // interleave so each test gets photos from the whole date range
+  const buckets = [20, 12, ...LEVELS.map(l => l[1]), ...LEVELS_B.map(l => l[1])].map(() => []);
+  const sizes = [20, 12, ...LEVELS.map(l => l[1]), ...LEVELS_B.map(l => l[1])];
+  let bi = 0; for (const it of pick) { let tries = 0; while (buckets[bi].length >= sizes[bi] && tries++ < sizes.length) bi = (bi + 1) % sizes.length; buckets[bi].push(it); bi = (bi + 1) % sizes.length; }
+
+  const T = await stages(buckets[0]);
+  const S = '2 · One photo, step by step (median)';
+  set(S, 'Open file (getFile)', fmtMs(median(T.get)));
+  set(S, 'Open same file again', fmtMs(median(T.get2)));
+  set(S, 'Read first 128 KB', fmtMs(median(T.slice)));
+  set(S, 'Read first chunk via stream', fmtMs(median(T.stream)));
+  set(S, 'Decode + shrink', fmtMs(median(T.decode)));
+  set(S, 'Encode WebP thumbnail', fmtMs(median(T.encode)));
+  if (stopFlag) return finish();
+  const W = await wholeRead(buckets[1]);
+  set(S, 'Open + read whole file', `${fmtMs(median(W.ms))} (${(W.bytes / 1e6 / (avg(W.ms) * W.ms.length / 1000)).toFixed(0)} MB/s)`);
+
+  for (let i = 0; i < LEVELS.length && !stopFlag; i++) await runBench('A', importA, LEVELS[i][0], buckets[2 + i], N);
+  for (let i = 0; i < LEVELS_B.length && !stopFlag; i++) await runBench('B', importB, LEVELS_B[i][0], buckets[2 + LEVELS.length + i], N);
+
+  if (bench.length) { const best = bench.reduce((a, b) => b.per < a.per ? b : a); set('Best', 'Fastest setting', `${best.label}: ${Math.round(best.per)} ms/photo`); set('Best', 'Full import estimate', fmtMs(best.per * N)); }
   finish();
 }
 
 async function finish() {
-  try { const e = await navigator.storage.estimate(); set('Storage', 'Browser storage quota', `${fmtB(e.quota)} (used ${fmtB(e.usage)})`); } catch (e) {}
-  try { set('Storage', 'Persistent storage', (await navigator.storage.persisted()) ? 'yes' : 'no (normal for a non-installed page)'); } catch (e) {}
-  progress(stopFlag ? 'Stopped.' : 'Done. Copy the report and paste it into the chat.', +$('count').textContent.replace(/,/g, ''), 1);
-  $('pick').disabled = $('reconnect').disabled = false; $('stop').disabled = true; running = false;
+  try { set('Storage', 'Persistent storage', (await navigator.storage.persisted()) ? 'yes' : 'no'); } catch (e) {}
+  progress(stopFlag ? 'Stopped.' : 'Done. Copy the report and paste it into the chat.', null, 1);
+  $('pick').disabled = $('useSaved').disabled = false; $('stop').disabled = true; running = false;
   try { await wake?.release(); } catch (e) {}
-  showSaved();
 }
 
-function showGrid() {
-  const list = samples.filter(s => showEmbedded ? s.emb : s.full).slice(0, 60);
-  $('grid').innerHTML = list.map(s => `<div><img alt="" class="${showEmbedded && s.orient > 1 ? 'r' + s.orient : ''}" src="${showEmbedded ? s.emb : s.full}"></div>`).join('');
-  $('gridNote').textContent = showEmbedded ? 'Small previews stored inside each JPEG by the camera. Fast, but low resolution.' : 'Made by decoding the full photo (256 px wide, WebP).';
-  $('toggle').textContent = showEmbedded ? 'Show full-decode thumbnails' : 'Show embedded previews';
-  $('gridBox').hidden = !samples.length;
-}
+function report() { let t = 'Photo probe 2 report\n'; for (const [sec, rows] of results) { t += `\n[${sec}]\n`; for (const [l, v] of rows) t += `${l}: ${v}\n`; } return t; }
+function modeName() { return matchMedia('(display-mode: standalone)').matches ? 'installed app' : 'browser tab'; }
 
-function report() {
-  let t = 'Photo probe report\n';
-  for (const [sec, rows] of results) { t += `\n[${sec}]\n`; for (const [l, v] of rows) t += `${l}: ${v}\n`; }
-  return t;
-}
-
+let loadState = 'no saved folder';
 async function showSaved() {
+  $('mode').textContent = modeName();
+  $('installHint').hidden = modeName() === 'installed app';
   let h; try { h = await kvGet('dir'); } catch (e) { return; }
   if (!h) return;
-  $('savedBox').hidden = false; $('savedName').textContent = h.name;
-  try { $('savedWhen').textContent = new Date(await kvGet('when')).toLocaleString(); } catch (e) {}
-  try { const s = await h.queryPermission({mode: 'read'}); $('permState').innerHTML = s === 'granted' ? '<span class="good">still granted, no prompt needed</span>' : `<span class="bad">${esc(s)}: one confirmation tap needed</span>`; }
-  catch (e) { $('permState').textContent = 'could not check (' + e.name + ')'; }
+  $('useSaved').hidden = false;
+  let when = ''; try { when = new Date(await kvGet('when')).toLocaleString(); } catch (e) {}
+  try {
+    loadState = await h.queryPermission({mode: 'read'});
+    $('savedLine').innerHTML = `Saved folder <b>${esc(h.name)}</b> (last used ${esc(when)}). Access right now: ` + (loadState === 'granted' ? '<span class="good">granted, no prompt needed</span>' : `<span class="bad">${esc(loadState)}, needs a tap to confirm</span>`);
+  } catch (e) { $('savedLine').textContent = `Saved folder ${h.name}; could not check access (${e.name}).`; }
 }
 
-/* ---------- wiring ---------- */
 $('pick').onclick = async () => {
-  try { const d = await window.showDirectoryPicker({id: 'photo-probe', mode: 'read', startIn: 'pictures'}); run(d, ''); }
-  catch (e) { if (e.name !== 'AbortError') { $('phase').textContent = `Folder picker failed: ${e.name}. ${e.message}`; } }
+  try { const d = await window.showDirectoryPicker({id: 'photo-probe', mode: 'read', startIn: 'pictures'}); run(d, 'new folder chosen'); }
+  catch (e) { if (e.name !== 'AbortError') $('phase').textContent = `Folder picker failed: ${e.name}. ${e.message}`; }
 };
-$('reconnect').onclick = async () => {
+$('useSaved').onclick = async () => {
   try {
     const h = await kvGet('dir'); const before = await h.queryPermission({mode: 'read'});
-    let after = before; if (before !== 'granted') after = await h.requestPermission({mode: 'read'});
-    const note = before === 'granted' ? 'granted without asking' : `asked once (${before} → ${after})`;
-    if (after === 'granted') run(h, note); else $('phase').textContent = 'Permission was not granted.';
-  } catch (e) { $('phase').textContent = `Reconnect failed: ${e.name}. ${e.message}`; }
+    const after = before === 'granted' ? before : await h.requestPermission({mode: 'read'});
+    if (after !== 'granted') { $('phase').textContent = 'Permission was not granted.'; return; }
+    run(h, before === 'granted' ? 'granted without asking' : `asked once (${before} → ${after})`);
+  } catch (e) { $('phase').textContent = `Could not reopen saved folder: ${e.name}. ${e.message}`; }
 };
-$('stop').onclick = () => { stopFlag = true; $('phase').textContent = 'Stopping…'; };
-$('toggle').onclick = () => { showEmbedded = !showEmbedded; showGrid(); };
+$('stop').onclick = () => { stopFlag = true; $('phase').textContent = 'Stopping after the current photo…'; };
 $('copy').onclick = async () => {
   const t = report();
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied.'; }
   catch (e) { $('reportTxt').hidden = false; $('reportTxt').value = t; $('reportTxt').select(); $('copied').textContent = 'Select all and copy from the box below.'; }
 };
 
-/* ---------- support check ---------- */
 const problems = [];
 if (!window.isSecureContext) problems.push('This page must be opened over HTTPS.');
-if (!('showDirectoryPicker' in window)) problems.push('This browser has no folder access (showDirectoryPicker). Use Chrome on Android, version 132 or newer.');
-if (window.self !== window.top) problems.push('This page is running inside a frame, where browsers block the folder picker. Open it directly in its own Chrome tab.');
-if (problems.length) { $('support').hidden = false; $('supportMsg').textContent = problems.join(' '); if (!('showDirectoryPicker' in window)) $('pick').disabled = true; }
+if (!('showDirectoryPicker' in window)) problems.push('This browser has no folder access. Use Chrome on Android, version 132 or newer.');
+if (window.self !== window.top) problems.push('This page is inside a frame, where the folder picker is blocked. Open it directly in Chrome.');
+if (problems.length) { $('support').hidden = false; $('supportMsg').textContent = problems.join(' '); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 showSaved();
 }
 </script>
