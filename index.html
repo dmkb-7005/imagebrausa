@@ -887,8 +887,8 @@ async function importOne(r) {
       r.taken = ex.date || r.fdate || r.mtime; r.dateFrom = ex.date ? 'exif' : r.fdate ? 'name' : 'file';
       if (ex.model) r.model = ex.model; if (ex.lat != null) { r.lat = ex.lat; r.lon = ex.lon; }
       const bv = new DataView(buf);
-      if (ex.pw) { const turned = ex.orient >= 5 && ex.orient <= 8; r.w = turned ? ex.ph : ex.pw; r.h = turned ? ex.pw : ex.ph; }
-      else if (buf.byteLength > 24 && bv.getUint32(0) === 0x89504E47) { r.w = bv.getUint32(16); r.h = bv.getUint32(20); }   // PNG header
+      if (ex.pw) { const turned = ex.orient >= 5 && ex.orient <= 8; r.pw = turned ? ex.ph : ex.pw; r.ph = turned ? ex.pw : ex.ph; }
+      else if (buf.byteLength > 24 && bv.getUint32(0) === 0x89504E47) { r.pw = bv.getUint32(16); r.ph = bv.getUint32(20); }   // PNG header
       r.status = 'done';
     }
   } catch (e) { r.status = 'error'; r.err = e.name; }
@@ -980,7 +980,7 @@ function updateInfo() {
   const d = new Date(r.taken), f = folderById(r.folderId);
   $('vPos').textContent = `${fmtN(vIdx + 1)} of ${fmtN(vList.length)}`;
   $('vChips').innerHTML = [vchip('cal', dayLabel(d)), vchip('clock', d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'}), 'fig'),
-    vchip('weight', fmtB(r.size || 0), 'fig'), r.w ? vchip('dims', `${r.w} × ${r.h}`, 'fig') : '',
+    vchip('weight', fmtB(r.size || 0), 'fig'), r.pw ? vchip('dims', `${r.pw} × ${r.ph}`, 'fig') : '',
     r.model ? vchip('camera', r.model) : '', vchip('folder', folderLabel(r)), vchip('file', r.name),
     r.dateFrom === 'file' ? vchip('warn', 'Date from file, not camera', 'warn') : '',
     !(r.h && f?.granted) ? vchip('info', 'Preview only. Reconnect folders for full size', 'warn') : ''].join('');
@@ -995,7 +995,7 @@ async function loadFull(seq) {
       if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key) { URL.revokeObjectURL(u); return; }
       if (s.url) URL.revokeObjectURL(s.url);
       s.url = u; s.img.src = u;
-      if (!r.w) { r.w = im.naturalWidth; r.h = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // remembered for next time
+      if (!r.pw) { r.pw = im.naturalWidth; r.ph = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // remembered for next time (pw/ph: r.h is the file handle)
     };
     im.src = u;
   } catch (e) {}
@@ -1295,7 +1295,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.5.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.5.1';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1372,7 +1372,7 @@ async function init() {
   }
   try { const s = await kvGet('settings'); if (s) settings = {...settings, ...s}; } catch (e) {}
   applyBadge();
-  try { folders = (await getAll('folders')).sort((a, b) => a.id - b.id); for (const r of await getAll('photos')) all.set(r.key, r); }
+  try { folders = (await getAll('folders')).sort((a, b) => a.id - b.id); for (const r of await getAll('photos')) { if ('w' in r) delete r.w; all.set(r.key, r); } }
   catch (e) { snack("Couldn't open the app's storage. Reload the page."); }
   try { const f = await kvGet('filters'); if (f) applied = {...emptyF(), ...f}; } catch (e) {}
   computeView();
