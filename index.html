@@ -1071,9 +1071,7 @@ function settle(dir, dy, v) {
     requestAnimationFrame(() => requestAnimationFrame(() => { inc.el.style.transition = T; inc.el.style.opacity = 1; vSlots[1].el.style.transition = T; vSlots[1].el.style.opacity = 0; }));
     return finish(dir, 160);
   }
-  const B = vBase();
-  let d = B;
-  if (dir && Math.abs(v) > 0.3) d = Math.max(180 * B / 420, Math.min(B, Math.abs(target - dy) / Math.abs(v) * 1.6));   // flick: scaled with the setting
+  const d = vBase();   // always the duration from Settings, whatever the swipe speed
   layers(target, d);
   finish(dir, d);
 }
@@ -1396,7 +1394,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.6.1';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.6.2';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
