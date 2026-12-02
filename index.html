@@ -206,6 +206,18 @@ button:disabled{opacity:.38;cursor:default}
 .fchips-row .xn-chip{flex:none;height:36px;padding:0 12px 0 10px;background:var(--info-bg);color:var(--accent);white-space:nowrap}
 .fchips-row .xn-chip .xn-ico{width:14px;height:14px}
 .nbadge{position:absolute;top:-4px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--accent);color:var(--on-accent);font:700 11px/18px var(--font-figures);text-align:center}
+.setrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--radius-card)}
+.setmid{flex:1;min-width:0}
+.swbtn{position:relative;width:44px;height:44px;flex:none;border-radius:22px;cursor:pointer}
+.swbtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+.swbtn span{display:block;width:100%;height:100%;border-radius:22px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.swbtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.trhead{display:flex;justify-content:space-between;align-items:baseline}.trhead b{font:600 15px/22px var(--font-figures)}
+#trRange{width:100%;height:44px;accent-color:var(--accent);margin:0}
+.trscale{display:flex;justify-content:space-between;margin-top:-6px}
+.trdemo{position:relative;width:72px;height:96px;flex:none;border-radius:12px;background:#05070C;overflow:hidden}
+.trcard{position:absolute;inset:10px 8px;border-radius:6px}
+.trcard.a{background:linear-gradient(180deg,#F6B38A,#4B5A7A)}.trcard.b{background:linear-gradient(180deg,#8EC5F0,#3E7C59);transform:translateY(96px)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.bar>i,.tile img,.float .xn-group-head,.zt{transition:none}}
 </style>
@@ -281,8 +293,22 @@ button:disabled{opacity:.38;cursor:default}
         <p class="sec">File types</p>
         <div class="xn-chips" id="typeChips"></div>
         <div class="xn-note" style="margin-top:14px"><i class="i-info"></i><div>Smaller files and unticked types are left out, so icons, stickers and GIFs stay out of your photos. Changes apply straight away.</div></div>
-        <p class="sec">Count badge colour <span class="cb" style="position:static" aria-hidden="true">1.2k</span></p>
-        <div class="xn-chips" id="badgeChips"></div>
+        <p class="sec">Count badge colour</p>
+        <div class="setrow xn-glass">
+          <label class="swbtn" title="Pick a colour"><input type="color" id="badgeColor" aria-label="Count badge colour"><span id="badgeSw"></span></label>
+          <div class="setmid"><div class="xn-row-title xn-fig" id="badgeHex"></div><div class="xn-row-sub">Tap the swatch to pick any colour</div></div>
+          <span class="cb" style="position:static" aria-hidden="true">1.2k</span>
+          <button class="xn-chip" id="badgeReset">Default</button>
+        </div>
+        <p class="sec">Photo transition</p>
+        <div class="setrow xn-glass" style="flex-wrap:wrap">
+          <div class="setmid" style="flex-basis:100%"><div class="trhead"><span class="xn-row-title">Duration</span><b class="xn-fig" id="trVal"></b></div>
+            <input type="range" id="trRange" min="200" max="1200" step="20" aria-label="Photo transition duration in milliseconds">
+            <div class="trscale xn-row-sub"><span>Faster</span><span>Slower</span></div></div>
+          <div class="trdemo" id="trDemo" aria-hidden="true"><div class="trcard a"></div><div class="trcard b"></div></div>
+          <div class="setmid"><div class="xn-row-sub">Swipe between photos, or watch the preview after each change.</div></div>
+          <button class="xn-chip" id="trPlay">Play</button><button class="xn-chip" id="trReset">Default</button>
+        </div>
         <p class="sec">About this version</p>
         <div class="about xn-glass">
           <div class="kv"><span class="k">Version</span><span class="v num" id="abVersion"></span></div>
@@ -488,18 +514,26 @@ async function savePhoto(r, thumb) { const t = (await db()).transaction(['photos
 async function bulk(puts, dels) { const t = (await db()).transaction(['photos','thumbs'], 'readwrite'); const p = t.objectStore('photos'), th = t.objectStore('thumbs'); for (const r of puts) p.put(strip(r)); for (const k of dels) { p.delete(k); th.delete(k); } return done(t); }
 
 /* ---------- state ---------- */
-let settings = {minSize: 100e3, formats: ['jpg','png','webp','heic'], badge: 'highlight-05'};
+let settings = {minSize: 100e3, formats: ['jpg','png','webp','heic'], badge: '#4FBF92', transition: 420};
 let folders = [];
 const all = new Map();         // key -> photo record (r.h = file handle, this session only)
 let view = [];                 // visible photos, newest first
 const folderById = id => folders.find(f => f.id === id);
 const visible = r => r.status === 'done' && settings.formats.includes(fmtOf(r.ext)) && (r.size || 0) >= settings.minSize;
 
+// any colour; text on it is dark or light, whichever reads better
+const BADGE_DEFAULT = '#4FBF92', TRANS_DEFAULT = 420;
+function badgeHex() {
+  let b = settings.badge;
+  if (PAL[b]) b = b === 'dark' ? '#141925' : PAL[b];   // older versions saved a design-system name
+  return /^#[0-9a-f]{6}$/i.test(b) ? b.toUpperCase() : BADGE_DEFAULT;
+}
+function lum(hex) { const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
 function applyBadge() {
-  const k = PAL[settings.badge] ? settings.badge : 'highlight-05', s = document.documentElement.style;
-  s.setProperty('--badge-bg', PAL[k]);
-  s.setProperty('--badge-fg', k === 'dark' ? '#E6EAF2' : '#0B1A2E');
-  s.setProperty('--badge-ring', k === 'dark' ? '0 0 0 1px rgba(255,255,255,.14)' : 'none');
+  const hex = badgeHex(), L = lum(hex), s = document.documentElement.style;
+  s.setProperty('--badge-bg', hex);
+  s.setProperty('--badge-fg', L > 0.18 ? '#0B1A2E' : '#E6EAF2');
+  s.setProperty('--badge-ring', L < 0.03 ? '0 0 0 1px rgba(255,255,255,.18)' : 'none');
 }
 
 let snackT;
@@ -928,7 +962,8 @@ function rebuildView() {
 let vList = [], vIdx = 0, vRot = false, vInfo = true, vS = 1, vTx = 0, vTy = 0, vHist = false, vSeq = 0, vBusy = false;
 try { vRot = localStorage.getItem('photos-rot') === '1'; vInfo = localStorage.getItem('photos-info') !== '0'; } catch (e) {}
 const vStage = $('vStage');
-const CS = {LIFT: 0.22, SHRINK: 0.08, COMMIT: 0.2, FLICK: 0.45, BASE: 420, EASE: 'cubic-bezier(.2,.8,.2,1)', RUBBER: 0.3};
+const CS = {LIFT: 0.22, SHRINK: 0.08, COMMIT: 0.2, FLICK: 0.45, EASE: 'cubic-bezier(.2,.8,.2,1)', RUBBER: 0.3};
+const vBase = () => Math.max(200, Math.min(1200, +settings.transition || 420));   // Settings › Photo transition (spec default 420 ms)
 const vReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // three full-screen layers, each centring its photo: [previous (newer), current, next (older)]
 const vSlots = [...$('vStrip').children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));
@@ -1036,8 +1071,9 @@ function settle(dir, dy, v) {
     requestAnimationFrame(() => requestAnimationFrame(() => { inc.el.style.transition = T; inc.el.style.opacity = 1; vSlots[1].el.style.transition = T; vSlots[1].el.style.opacity = 0; }));
     return finish(dir, 160);
   }
-  let d = CS.BASE;
-  if (dir && Math.abs(v) > 0.3) d = Math.max(180, Math.min(CS.BASE, Math.abs(target - dy) / Math.abs(v) * 1.6));
+  const B = vBase();
+  let d = B;
+  if (dir && Math.abs(v) > 0.3) d = Math.max(180 * B / 420, Math.min(B, Math.abs(target - dy) / Math.abs(v) * 1.6));   // flick: scaled with the setting
   layers(target, d);
   finish(dir, d);
 }
@@ -1073,7 +1109,7 @@ vStage.addEventListener('pointerdown', e => {
   pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); vSlots[1].img.classList.remove('anim');
   if (pts.size === 1) g = {mode: 'one', x0: e.clientX, y0: e.clientY, tx0: vTx, ty0: vTy, t0: Date.now(), moved: false, buf: [{y: 0, t: performance.now()}]};
   else if (pts.size === 2) {
-    if (vDy) { vDy = 0; layers(0, CS.BASE / 2); }
+    if (vDy) { vDy = 0; layers(0, vBase() / 2); }
     const [a, b] = [...pts.values()], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
     g = {mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: vS, q: {x: (m.x - vTx) / vS, y: (m.y - vTy) / vS}};
   }
@@ -1221,13 +1257,31 @@ function renderSettings() {
   const chip = (attr, v, on, inner) => `<button class="xn-chip ${on ? 'xn-chip-active' : ''}" ${attr}="${v}" aria-pressed="${on}">${on ? ico('check') : ''}${inner}</button>`;
   $('sizeChips').innerHTML = SIZES.map(([v, l]) => chip('data-size', v, settings.minSize === v, l)).join('');
   $('typeChips').innerHTML = TYPES.map(([v, l]) => chip('data-type', v, settings.formats.includes(v), l)).join('');
-  $('badgeChips').innerHTML = Object.keys(PAL).map(k => chip('data-badge', k, settings.badge === k, `<span class="sw" style="background:${PAL[k]}${k === 'dark' ? ';box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)' : ''}"></span>${badgeName(k)}`)).join('');
+  const hx = badgeHex(); $('badgeColor').value = hx.toLowerCase(); $('badgeSw').style.background = hx; $('badgeHex').textContent = hx; $('badgeReset').hidden = hx === BADGE_DEFAULT;
+  $('trRange').value = vBase(); $('trVal').textContent = vBase() + ' ms'; $('trReset').hidden = vBase() === TRANS_DEFAULT;
   updateProgress();
 }
 async function changed(reindex) { try { await kvSet('settings', settings); } catch (e) {} if (reindex) { rebuildView(); startImport(); } renderSettings(); }
 $('sizeChips').onclick = e => { const b = e.target.closest('[data-size]'); if (!b) return; settings.minSize = +b.dataset.size; changed(true); };
 $('typeChips').onclick = e => { const b = e.target.closest('[data-type]'); if (!b) return; const v = b.dataset.type; settings.formats = settings.formats.includes(v) ? settings.formats.filter(x => x !== v) : [...settings.formats, v]; changed(true); };
-$('badgeChips').onclick = e => { const b = e.target.closest('[data-badge]'); if (!b) return; settings.badge = b.dataset.badge; applyBadge(); changed(false); };
+$('badgeColor').addEventListener('input', e => { settings.badge = e.target.value.toUpperCase(); applyBadge(); $('badgeSw').style.background = settings.badge; $('badgeHex').textContent = settings.badge; });
+$('badgeColor').addEventListener('change', () => changed(false));
+$('badgeReset').onclick = () => { settings.badge = BADGE_DEFAULT; applyBadge(); changed(false); };
+// transition: slider, and a small preview that plays the card stack at the chosen speed
+function playDemo() {
+  const a = $('trDemo').querySelector('.a'), b = $('trDemo').querySelector('.b'), d = vBase(), H = 96;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const el of [a, b]) el.style.transition = 'none';
+  Object.assign(a.style, {transform: 'none', opacity: 1, zIndex: 1}); Object.assign(b.style, {transform: `translateY(${H}px)`, opacity: 1, zIndex: 2});
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const T = `transform ${d}ms ${CS.EASE}, opacity ${d}ms ${CS.EASE}`; a.style.transition = b.style.transition = T;
+    Object.assign(a.style, {transform: `translateY(${-H * CS.LIFT}px) scale(${1 - CS.SHRINK})`, opacity: 0}); b.style.transform = 'translateY(0)';
+  }));
+}
+$('trRange').addEventListener('input', e => { settings.transition = +e.target.value; $('trVal').textContent = settings.transition + ' ms'; $('trReset').hidden = settings.transition === TRANS_DEFAULT; });
+$('trRange').addEventListener('change', () => { changed(false); playDemo(); });
+$('trPlay').onclick = playDemo;
+$('trReset').onclick = () => { settings.transition = TRANS_DEFAULT; changed(false); playDemo(); };
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('updDlg').hidden) $('updNo').click(); else if (!$('reDlg').hidden) $('reNo').click(); else if (!$('viewer').hidden) closeViewer(); else if (!$('fsheet').hidden) closeFilter(); else if (!$('confirm').hidden) $('cNo').click(); else if (!$('mapPhotos').hidden) $('mpBack').click(); });
 
 /* ---------- filters (drawer: date, folder, camera) ---------- */
@@ -1342,7 +1396,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.6.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.6.1';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
