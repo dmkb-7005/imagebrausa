@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head> 
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1A1F2B">
@@ -240,6 +240,19 @@ button:disabled{opacity:.38;cursor:default}
 .cpm{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:60px;border-radius:16px;border:1px solid var(--glass-border);background:var(--surface-2);color:var(--text);cursor:pointer}
 .cpm span{font:600 14px/18px var(--font-sans)}.cpm b{font:500 12px/16px var(--font-figures);color:var(--muted)}
 .cpm.on{background:var(--accent);color:var(--on-accent);border:0}.cpm.on b{color:var(--on-accent)}
+/* Folders: 2-wide tiles (2×2 mosaic of the newest photos) + folder photo list */
+#fldGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;padding-top:12px}
+@media (min-width:600px){#fldGrid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+.fld{display:flex;flex-direction:column;gap:8px;padding:0;border:0;background:none;color:var(--text);text-align:left;cursor:pointer;min-width:0}
+.fmos{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1;width:100%;border-radius:16px;overflow:hidden;background:var(--glass);border:1px solid var(--glass-border);position:relative}
+.fmos.n1 img{grid-area:1/1/3/3}.fmos.n2 img{grid-row:1/3}.fmos.n3 img:first-child{grid-row:1/3}
+.fmos img{width:100%;height:100%;object-fit:cover;display:block;background:var(--surface-2);opacity:0;transition:opacity .15s}.fmos img.ok{opacity:1}
+.fmos .cb{top:8px;right:8px}
+.fname{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 2px}
+.fname b{font:600 14px/18px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fname span{font:500 12px/16px var(--font-sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fld:active .fmos{transform:scale(.98)}.fmos{transition:transform .12s}
+.head:has(.xn-back:not([hidden])){align-items:center;padding-top:6px}.head .xn-back{margin-right:-8px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){.bar>i,.tile img,.float .xn-group-head,.zt{transition:none}}
 </style>
@@ -300,13 +313,22 @@ button:disabled{opacity:.38;cursor:default}
       </div>
     </section>
 
-    <!-- Folders (not designed yet) -->
+    <!-- Folders -->
     <section class="screen" id="scr-folders" aria-label="Folders" hidden>
-      <div class="scroll"><div class="xn-col xn-empty" style="padding-top:14vh">
-        <h1>Folders</h1>
-        <p>This screen is still being designed. Until it's ready, add, check and remove folders in Settings.</p>
-        <a class="xn-btn xn-btn-secondary" href="#settings">Open Settings</a>
-      </div></div>
+      <div class="scroll" id="fldScroll">
+        <div class="xn-col">
+          <div class="head"><button class="xn-back" id="fldBack" aria-label="Back to folders" hidden></button><h1 id="fldTitle">Folders</h1><span id="fldSub"></span></div>
+          <div class="fchips-row" id="fchipsF" hidden></div>
+          <section class="xn-empty" id="fldEmpty" hidden style="padding-top:12vh"><h1>Folders</h1><p id="fldEmptyText"></p><a class="xn-btn xn-btn-secondary" id="fldEmptyBtn" href="#settings">Open Settings</a></section>
+          <div id="fldGrid"></div>
+          <div id="fldPhotos" hidden style="padding-top:8px">
+            <div class="float"><div class="xn-group-head xn-glass" id="fldFloat"></div></div>
+            <div class="xn-note" id="fldNone" hidden>No photos in this folder match the filters.</div>
+            <div class="vcanvas" id="fldCanvas"></div>
+          </div>
+          <div class="pad-bottom"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Settings (was "Folders and filters") -->
@@ -460,7 +482,7 @@ const P = {
 };
 const ico = (n, size) => `<svg class="xn-ico" viewBox="0 0 24 24" ${size ? `style="width:${size}px;height:${size}px"` : ''} aria-hidden="true">${P[n]}</svg>`;
 $('vClose').innerHTML = ico('close', 20); $('cmpAdd').innerHTML = ico('plus') + 'Add month'; $('cpPrev').innerHTML = ico('left'); $('cpNext').innerHTML = ico('right'); $('cpRemove').innerHTML = ico('close', 16) + 'Remove this column'; document.querySelector('#cmpSheet [data-cmp="close"]').innerHTML = ico('close', 20); $('vRot').innerHTML = ico('rotate', 22); $('vInfo').innerHTML = ico('info', 22); $('reIco').innerHTML = ico('folder'); $('updIco').innerHTML = ico('upload'); $('checkUpd').innerHTML = ico('refresh', 20) + 'Check for updates';
-$('addFolder').innerHTML = ico('plus') + 'Add folder';
+$('addFolder').innerHTML = ico('plus') + 'Add folder'; $('fldBack').innerHTML = ico('left');
 $('rescan').innerHTML = ico('refresh') + 'Check for new photos';
 $('cIco').innerHTML = ico('trash');
 $('cbOut').innerHTML = ico('zoomOut'); $('cbBack').innerHTML = ico('cal');
@@ -649,7 +671,8 @@ class VGrid {
   }
 }
 const calGridV = new VGrid($('calScroll'), $('calCanvas'), $('calFloat'));
-for (const [c, g] of [[$('calCanvas'), calGridV]]) c.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openViewer(t.dataset.k, g.list); });
+const fldGridV = new VGrid($('fldScroll'), $('fldCanvas'), $('fldFloat'));
+for (const [c, g] of [[$('calCanvas'), calGridV], [$('fldCanvas'), fldGridV]]) c.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) openViewer(t.dataset.k, g.list); });
 
 /* ---------- index for the calendar ---------- */
 let dayMap = new Map(), monthCnt = new Map(), yearCnt = new Map(), firstDay = null;
@@ -901,6 +924,7 @@ function rebuildView() {
   if (tab === 'calendar') calRender(cal);
   if (tab === 'settings') renderSettings();
   if (tab === 'compare') renderCompare();
+  if (tab === 'folders') renderFolders();
 }
 
 /* ---------- viewer ---------- */
@@ -1290,7 +1314,7 @@ function chipsOf(f) {
 }
 function renderFilterChips() {
   const c = chipsOf(applied);
-  for (const el of [$('fchips'), $('fchipsC')]) { el.hidden = !c.length || !folders.length;
+  for (const el of [$('fchips'), $('fchipsC'), $('fchipsF')]) { el.hidden = !c.length || !folders.length;
   el.innerHTML = c.map(l => `<button class="xn-chip" data-fx="open" aria-label="Active filter: ${esc(l)}. Open filters"><svg class="xn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>${esc(l)}</button>`).join(''); }
 }
 function filterBadge() { const n = activeCount(applied); $('fBadge').hidden = !n; $('fBadge').textContent = n; $('navFilter').setAttribute('aria-label', n ? `Filter, ${n} active` : 'Filter'); }
@@ -1338,6 +1362,7 @@ async function applyFilters(f) {
   computeView();
   if (tab === 'calendar') calRender(cal); else renderFilterChips();
   if (tab === 'compare') renderCompare();
+  if (tab === 'folders') renderFolders();
 }
 $('fClearDate').innerHTML = `<span>${ico('close', 14)}</span>`;
 $('fsheet').querySelector('[data-fx="close"]').innerHTML = ico('close', 20);
@@ -1374,7 +1399,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.7.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.8.0';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1508,16 +1533,56 @@ document.addEventListener('click', e => {
   else if (a === 'open') { const list = dayMap.get(+b.dataset.day) || []; const r = list[+b.dataset.i]; if (r) openViewer(r.key, list); }   // swipe through all photos of that day
 });
 
+/* ---------- Folders: the Folder filter's values as tiles; a tile opens that folder's photos (route #folders/<name>) ---------- */
+let fldOpen = null, fldGridTop = 0, fldShown = null, fldFromGrid = false;
+function folderGroups() {   // same values and order as the Folder filter (most photos first); only photos that pass the filters
+  const m = new Map();
+  for (const r of view) { const k = folderLabel(r); let a = m.get(k); if (!a) m.set(k, a = []); a.push(r); }   // view is newest first
+  return [...m].sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1));
+}
+function renderFolders() {
+  renderFilterChips();
+  const none = !folders.length, groups = none ? [] : folderGroups(), cur = fldOpen != null ? groups.find(g => g[0] === fldOpen) : null;
+  const inList = fldOpen != null && !none;
+  $('fldBack').hidden = !inList; $('fldPhotos').hidden = !inList; $('fldGrid').hidden = inList;
+  $('fldEmpty').hidden = inList || (!none && groups.length > 0);
+  if (inList) {
+    const list = cur ? cur[1] : [], i = fldOpen.lastIndexOf('/');
+    $('fldTitle').textContent = i > 0 ? fldOpen.slice(i + 1) : fldOpen;
+    $('fldSub').textContent = (i > 0 ? fldOpen.slice(0, i) + ' · ' : '') + fmtN(list.length) + (list.length === 1 ? ' photo' : ' photos');
+    $('fldNone').hidden = list.length > 0;
+    const same = fldShown === fldOpen; fldShown = fldOpen;
+    fldGridV.set(list, same);
+    return;
+  }
+  fldShown = null;
+  $('fldTitle').textContent = 'Folders';
+  $('fldSub').textContent = none ? '' : groups.length === 1 ? '1 folder' : fmtN(groups.length) + ' folders';
+  if (none) { $('fldEmptyText').textContent = 'Add the folders that hold your photos in Settings. They show up here as tiles.'; $('fldEmptyBtn').hidden = false; }
+  else if (!groups.length) { $('fldEmptyText').textContent = 'No folder has photos that match the filters.'; $('fldEmptyBtn').hidden = true; }
+  $('fldGrid').innerHTML = groups.map(([name, list]) => {
+    const i = name.lastIndexOf('/'), top = list.slice(0, 4);
+    return `<button class="fld" data-fld="${esc(name)}" aria-label="${esc(name)}, ${list.length} photos"><span class="fmos n${top.length}">${top.map(p => `<img alt="" data-thumb="${esc(p.key)}">`).join('')}<span class="cb">${short(list.length)}</span></span><span class="fname"><b>${esc(i > 0 ? name.slice(i + 1) : name)}</b><span>${i > 0 ? esc(name.slice(0, i)) + ' · ' : ''}${fmtN(list.length)} ${list.length === 1 ? 'photo' : 'photos'}</span></span></button>`;
+  }).join('');
+  $('fldGrid').querySelectorAll('img[data-thumb]').forEach(im => useThumb(im, im.dataset.thumb));
+}
+$('fldGrid').addEventListener('click', e => { const b = e.target.closest('[data-fld]'); if (!b) return; fldGridTop = $('fldScroll').scrollTop; fldFromGrid = true; location.hash = 'folders/' + encodeURIComponent(b.dataset.fld); });
+$('fldBack').onclick = () => { if (history.state && history.state.fld) history.back(); else location.hash = 'folders'; };
+
 /* ---------- tabs ---------- */
 const TABS = ['calendar', 'compare', 'folders', 'settings'];
 let tab = 'calendar';
 function route() {
-  tab = TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'calendar';
+  const [h, sub] = location.hash.slice(1).split('/');
+  tab = TABS.includes(h) ? h : 'calendar';
+  const was = fldOpen; fldOpen = tab === 'folders' && sub != null ? decodeURIComponent(sub) : null;
+  if (fldFromGrid && fldOpen != null) history.replaceState({fld: 1}, ''); fldFromGrid = false;
   for (const t of TABS) $('scr-' + t).hidden = t !== tab;
   navCurrent();
   if (tab === 'calendar') calRender(cal);
   if (tab === 'settings') renderSettings();
   if (tab === 'compare') renderCompare();
+  if (tab === 'folders') { renderFolders(); if (fldOpen == null && was != null) $('fldScroll').scrollTop = fldGridTop; else if (fldOpen != null && was == null) $('fldScroll').scrollTop = 0; }
 }
 window.addEventListener('hashchange', route);
 
