@@ -1075,10 +1075,11 @@ function settle(dir, dy, v) {
   layers(target, d);
   finish(dir, d);
 }
+let vFinish = null;   // ends a running transition at once (a new touch or key skips it)
 function finish(dir, d) {
   let done = false;
   const end = () => {
-    if (done) return; done = true; vSlots[1].el.removeEventListener('transitionend', onEnd);
+    if (done) return; done = true; vFinish = null; vSlots[1].el.removeEventListener('transitionend', onEnd);
     if (dir) {
       if (dir > 0) vSlots.push(vSlots.shift()); else vSlots.unshift(vSlots.pop());
       vIdx += dir; vS = 1; vTx = vTy = 0;
@@ -1089,10 +1090,12 @@ function finish(dir, d) {
     vBusy = false;
   };
   const onEnd = e => { if (e.target === vSlots[1].el && e.propertyName === (vReduced() ? 'opacity' : 'transform')) end(); };
+  vFinish = end;
   vSlots[1].el.addEventListener('transitionend', onEnd);
   setTimeout(end, d + 50);
 }
 function goPhoto(dir) {
+  if (vBusy && vFinish) vFinish();
   if (vBusy) return;
   const n = vIdx + dir;
   if (n < 0 || n >= vList.length) { snack(n < 0 ? 'This is the first photo.' : 'This is the last photo.'); return; }
@@ -1102,6 +1105,7 @@ function goPhoto(dir) {
 const pts = new Map(); let g = null, lastTap = 0, lastXY = null, tapT2 = null, vRaf = 0, vDy = 0;
 const rel = (x, y) => { const b = vStage.getBoundingClientRect(); return {x: x - b.left - b.width / 2, y: y - b.top - b.height / 2}; };
 vStage.addEventListener('pointerdown', e => {
+  if (vBusy && vFinish) vFinish();   // touching during a transition jumps it to its end, so the next swipe starts right away
   if (vBusy) return;
   try { vStage.setPointerCapture(e.pointerId); } catch (err) {}
   pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); vSlots[1].img.classList.remove('anim');
@@ -1394,7 +1398,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.6.2';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.6.3';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
