@@ -137,11 +137,10 @@ button:disabled{opacity:.38;cursor:default}
 .panel .scroll{position:relative;flex:1;padding-top:0}
 .sec{margin:22px 0 8px;font:500 13px/18px var(--font-sans);color:var(--muted);display:flex;align-items:center;gap:10px}
 .sw{width:18px;height:18px;border-radius:9px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
-.viewer{position:fixed;inset:0;z-index:60;background:#05080e;overscroll-behavior:none;touch-action:none;user-select:none}
+.viewer{position:fixed;inset:0;z-index:60;background:#05070C;overscroll-behavior:contain;touch-action:none;user-select:none}
 .vstage{position:absolute;inset:0;overflow:hidden;touch-action:none}
-#vStrip{position:absolute;inset:0;will-change:transform}
-#vStrip.anim{transition:transform .27s cubic-bezier(.2,.7,.2,1)}
-.vslot{position:absolute;inset:0}
+#vStrip{position:absolute;inset:0}
+.vslot{position:absolute;inset:0;will-change:transform,opacity}
 .vslot img{position:absolute;left:0;top:0;max-width:none;transform-origin:center;-webkit-user-drag:none}
 .vslot img.anim{transition:transform .22s ease}
 .viewer.noinfo .vcap{opacity:0;pointer-events:none}
@@ -925,25 +924,39 @@ function rebuildView() {
 }
 
 /* ---------- viewer ---------- */
-/* ---------- full-size viewer: sliding strip of 3 photos, chips, rotate-to-fit, photo-only zoom ---------- */
+/* ---------- full-size viewer: "card stack" transition (spec: claude/photo-viewer-transition-spec.md), chips, rotate, photo-only zoom ---------- */
 let vList = [], vIdx = 0, vRot = false, vInfo = true, vS = 1, vTx = 0, vTy = 0, vHist = false, vSeq = 0, vBusy = false;
 try { vRot = localStorage.getItem('photos-rot') === '1'; vInfo = localStorage.getItem('photos-info') !== '0'; } catch (e) {}
-const vStage = $('vStage'), vStrip = $('vStrip'), VGAP = 24;
-const vSlots = [...vStrip.children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));   // [previous, current, next]
-for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); if (!vBusy) placeSlots(); } });
+const vStage = $('vStage');
+const CS = {LIFT: 0.22, SHRINK: 0.08, COMMIT: 0.2, FLICK: 0.45, BASE: 420, EASE: 'cubic-bezier(.2,.8,.2,1)', RUBBER: 0.3};
+const vReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// three full-screen layers, each centring its photo: [previous (newer), current, next (older)]
+const vSlots = [...$('vStrip').children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));
+for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); } });
 const vH = () => vStage.clientHeight;
 const curT = () => `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`;
 function applyT() { vSlots[1].img.style.transform = curT(); }
-// a neighbour sits just off screen, so it slides in as soon as the current photo moves
-const vDist = s => vH() / 2 + (s.box.h || vH()) / 2 + VGAP;
-function placeSlots() { vSlots[0].el.style.transform = `translateY(${-vDist(vSlots[0])}px)`; vSlots[1].el.style.transform = 'none'; vSlots[2].el.style.transform = `translateY(${vDist(vSlots[2])}px)`; }
-function setStrip(y, anim) { vStrip.classList.toggle('anim', !!anim); vStrip.style.transform = `translateY(${y}px)`; }
 function fitSlot(s) {
   const cw = vStage.clientWidth, ch = vStage.clientHeight; if (!cw) return;
   const a = s.ar, k = vRot ? Math.min(cw, ch / a) : Math.min(cw / a, ch);   // turned, the photo's long side runs down the screen
   const w = a * k, h = k; s.box = {w: vRot ? h : w, h: vRot ? w : h};
   Object.assign(s.img.style, {width: w + 'px', height: h + 'px', left: (cw - w) / 2 + 'px', top: (ch - h) / 2 + 'px'});
   s.img.style.transform = s === vSlots[1] ? curT() : `rotate(${vRot ? 90 : 0}deg)`;
+}
+// per-frame layer styles from the finger offset dy (negative = up = next); only transform and opacity change
+function layers(dy, dur) {
+  const H = vH(), p = dy / H, a = Math.min(1, Math.abs(p)), sgn = p < 0 ? 1 : -1;
+  const inc = p < 0 && vIdx < vList.length - 1 ? 2 : p > 0 && vIdx > 0 ? 0 : -1;   // incoming layer, if any
+  const T = dur ? `transform ${dur}ms ${CS.EASE}, opacity ${dur}ms ${CS.EASE}` : 'none';
+  vSlots.forEach((s, i) => {
+    const park = i === 1 ? 0 : (i - 1) * H;
+    let tf, op = 1, z = 1;
+    if (inc < 0) tf = `translate3d(0,${i === 1 ? dy : park}px,0)`;
+    else if (i === 1) { tf = `translate3d(0,${-sgn * H * CS.LIFT * a}px,0) scale(${1 - CS.SHRINK * a})`; op = 1 - a; }
+    else if (i === inc) { tf = `translate3d(0,${sgn * H * (1 - a)}px,0)`; z = 2; }
+    else tf = `translate3d(0,${park}px,0)`;
+    Object.assign(s.el.style, {transition: T, transform: tf, opacity: op, zIndex: z});
+  });
 }
 async function thumbUrl(key) {
   const u = urls.get(key); if (u) return u;
@@ -957,7 +970,7 @@ async function fillSlot(s, idx) {
   if (!r) { s.img.removeAttribute('src'); s.el.hidden = true; return; }
   s.el.hidden = false;
   const u = await thumbUrl(r.key);
-  if (s.key === r.key && u) { s.img.src = u; fitSlot(s); if (!vBusy) placeSlots(); }
+  if (s.key === r.key && u) { s.img.src = u; fitSlot(s); }
 }
 function openViewer(key, list) {
   vList = list && list.length ? list : view; vIdx = Math.max(0, vList.findIndex(r => r.key === key));
@@ -966,12 +979,12 @@ function openViewer(key, list) {
   showAt(); $('vClose').focus();
 }
 function closeViewer() { if (vHist) history.back(); else hideViewer(); }
-function hideViewer() { $('viewer').hidden = true; vSeq++; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } }
+function hideViewer() { $('viewer').hidden = true; vSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } }
 window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
 async function showAt() {
-  vS = 1; vTx = vTy = 0; setStrip(0, false);
+  vS = 1; vTx = vTy = 0; layers(0, 0);
   await Promise.all([fillSlot(vSlots[0], vIdx - 1), fillSlot(vSlots[1], vIdx), fillSlot(vSlots[2], vIdx + 1)]);
-  vSlots.forEach(fitSlot); placeSlots(); afterMove();
+  vSlots.forEach(fitSlot); afterMove();
 }
 function afterMove() { updateInfo(); loadFull(++vSeq); }
 const vchip = (icon, text, cls = '') => `<span class="vchip ${cls}">${ico(icon)}<span>${esc(text)}</span></span>`;
@@ -991,13 +1004,12 @@ async function loadFull(seq) {
   try {
     const file = await r.h.getFile(); if (seq !== vSeq) return;
     const u = URL.createObjectURL(file), im = new Image();
-    im.onload = () => {
-      if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key) { URL.revokeObjectURL(u); return; }
-      if (s.url) URL.revokeObjectURL(s.url);
-      s.url = u; s.img.src = u;
-      if (!r.pw) { r.pw = im.naturalWidth; r.ph = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // remembered for next time (pw/ph: r.h is the file handle)
-    };
     im.src = u;
+    try { await im.decode(); } catch (e) { await new Promise(res => { im.onload = im.onerror = res; }); }   // decoded first, so the swap never flickers
+    if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key || !im.naturalWidth) { URL.revokeObjectURL(u); return; }
+    if (s.url) URL.revokeObjectURL(s.url);
+    s.url = u; s.img.src = u;
+    if (!r.pw) { r.pw = im.naturalWidth; r.ph = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // pw/ph: r.h is the file handle
   } catch (e) {}
 }
 function setInfo(on) { vInfo = on; $('viewer').classList.toggle('noinfo', !on); $('vInfo').setAttribute('aria-pressed', on); $('vInfo').setAttribute('aria-label', on ? 'Hide photo details' : 'Show photo details'); try { localStorage.setItem('photos-info', on ? '1' : '0'); } catch (e) {} }
@@ -1006,37 +1018,62 @@ function setRotLabel() { $('vRot').setAttribute('aria-pressed', vRot); $('vRot')
 $('vRot').onclick = () => { vRot = !vRot; try { localStorage.setItem('photos-rot', vRot ? '1' : '0'); } catch (e) {} vS = 1; vTx = vTy = 0; vSlots[1].img.classList.add('anim'); vSlots.forEach(fitSlot); setRotLabel(); };
 setRotLabel();
 $('vClose').onclick = closeViewer;
-new ResizeObserver(() => { if (!$('viewer').hidden) { vSlots.forEach(fitSlot); placeSlots(); } }).observe(vStage);
+new ResizeObserver(() => { if (!$('viewer').hidden) { vSlots.forEach(fitSlot); if (!vBusy) layers(0, 0); } }).observe(vStage);
 function clampT() {
   const cw = vStage.clientWidth, ch = vStage.clientHeight, b = vSlots[1].box;
   const mx = Math.max(0, (b.w * vS - cw) / 2), my = Math.max(0, (b.h * vS - ch) / 2);
   vTx = Math.max(-mx, Math.min(mx, vTx)); vTy = Math.max(-my, Math.min(my, vTy));
 }
-// next photo slides up from below, the current one leaves at the top (and the other way round)
+// settle after a release, a key press or a button: commit to the next/previous photo (dir ±1) or snap back (dir 0)
+function settle(dir, dy, v) {
+  vBusy = true;
+  const H = vH(), target = -dir * H;
+  if (vReduced()) {   // no movement or scaling: a 150 ms crossfade
+    if (!dir) { layers(0, 0); vBusy = false; return; }
+    const inc = vSlots[dir > 0 ? 2 : 0], T = 'opacity 150ms linear';
+    Object.assign(inc.el.style, {transition: 'none', transform: 'none', opacity: 0, zIndex: 2});
+    Object.assign(vSlots[1].el.style, {transition: 'none', transform: 'none', opacity: 1, zIndex: 1});
+    requestAnimationFrame(() => requestAnimationFrame(() => { inc.el.style.transition = T; inc.el.style.opacity = 1; vSlots[1].el.style.transition = T; vSlots[1].el.style.opacity = 0; }));
+    return finish(dir, 160);
+  }
+  let d = CS.BASE;
+  if (dir && Math.abs(v) > 0.3) d = Math.max(180, Math.min(CS.BASE, Math.abs(target - dy) / Math.abs(v) * 1.6));
+  layers(target, d);
+  finish(dir, d);
+}
+function finish(dir, d) {
+  let done = false;
+  const end = () => {
+    if (done) return; done = true; vSlots[1].el.removeEventListener('transitionend', onEnd);
+    if (dir) {
+      if (dir > 0) vSlots.push(vSlots.shift()); else vSlots.unshift(vSlots.pop());
+      vIdx += dir; vS = 1; vTx = vTy = 0;
+      vSlots.forEach(fitSlot); layers(0, 0);   // roles swapped with no transition: nothing visibly moves
+      fillSlot(dir > 0 ? vSlots[2] : vSlots[0], vIdx + dir);
+      afterMove();
+    } else layers(0, 0);
+    vBusy = false;
+  };
+  const onEnd = e => { if (e.target === vSlots[1].el && e.propertyName === (vReduced() ? 'opacity' : 'transform')) end(); };
+  vSlots[1].el.addEventListener('transitionend', onEnd);
+  setTimeout(end, d + 50);
+}
 function goPhoto(dir) {
   if (vBusy) return;
   const n = vIdx + dir;
-  if (n < 0 || n >= vList.length) { setStrip(0, true); snack(n < 0 ? 'This is the first photo.' : 'This is the last photo.'); return; }
-  vBusy = true; vSlots[1].img.classList.remove('anim');
-  setStrip(-dir * vDist(vSlots[dir > 0 ? 2 : 0]), true);
-  setTimeout(() => {
-    if (dir > 0) vSlots.push(vSlots.shift()); else vSlots.unshift(vSlots.pop());
-    vIdx = n; vS = 1; vTx = vTy = 0;
-    vSlots.forEach(fitSlot); placeSlots(); setStrip(0, false);
-    fillSlot(dir > 0 ? vSlots[2] : vSlots[0], vIdx + dir);
-    afterMove(); vBusy = false;
-  }, 270);
+  if (n < 0 || n >= vList.length) { snack(n < 0 ? 'This is the first photo.' : 'This is the last photo.'); return; }
+  settle(dir, 0, 0);
 }
-// gestures: one finger = slide (or pan when zoomed), two fingers = pinch; double-tap = zoom; single tap = show/hide the bars
-const pts = new Map(); let g = null, lastTap = 0, lastXY = null, tapT2 = null;
+// gestures: one finger = card stack swipe (or pan when zoomed), two fingers = pinch; double-tap = zoom; single tap = show/hide the bars
+const pts = new Map(); let g = null, lastTap = 0, lastXY = null, tapT2 = null, vRaf = 0, vDy = 0;
 const rel = (x, y) => { const b = vStage.getBoundingClientRect(); return {x: x - b.left - b.width / 2, y: y - b.top - b.height / 2}; };
 vStage.addEventListener('pointerdown', e => {
   if (vBusy) return;
   try { vStage.setPointerCapture(e.pointerId); } catch (err) {}
   pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); vSlots[1].img.classList.remove('anim');
-  if (pts.size === 1) g = {mode: 'one', x0: e.clientX, y0: e.clientY, tx0: vTx, ty0: vTy, t0: Date.now(), moved: false, lt: Date.now(), ly: e.clientY, vy: 0};
+  if (pts.size === 1) g = {mode: 'one', x0: e.clientX, y0: e.clientY, tx0: vTx, ty0: vTy, t0: Date.now(), moved: false, buf: [{y: 0, t: performance.now()}]};
   else if (pts.size === 2) {
-    setStrip(0, true);
+    if (vDy) { vDy = 0; layers(0, CS.BASE / 2); }
     const [a, b] = [...pts.values()], m = rel((a.x + b.x) / 2, (a.y + b.y) / 2);
     g = {mode: 'pinch', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, s0: vS, q: {x: (m.x - vTx) / vS, y: (m.y - vTy) / vS}};
   }
@@ -1048,28 +1085,38 @@ vStage.addEventListener('pointermove', e => {
     vS = Math.max(1, Math.min(6, g.s0 * Math.hypot(a.x - b.x, a.y - b.y) / g.d0));
     vTx = m.x - vS * g.q.x; vTy = m.y - vS * g.q.y; clampT(); applyT();
   } else if (g.mode === 'one') {
-    const dx = e.clientX - g.x0, dy = e.clientY - g.y0, t = Date.now();
+    const dx = e.clientX - g.x0, dy = e.clientY - g.y0;
     if (Math.abs(dx) + Math.abs(dy) > 10) g.moved = true;
-    if (t > g.lt) { g.vy = (e.clientY - g.ly) / (t - g.lt); g.lt = t; g.ly = e.clientY; }
-    if (vS > 1.01) { vTx = g.tx0 + dx; vTy = g.ty0 + dy; clampT(); applyT(); }
-    else { const edge = (dy < 0 && vIdx >= vList.length - 1) || (dy > 0 && vIdx <= 0); setStrip(edge ? dy * 0.3 : dy, false); }
+    g.buf.push({y: dy, t: performance.now()}); if (g.buf.length > 5) g.buf.shift();
+    if (vS > 1.01) { vTx = g.tx0 + dx; vTy = g.ty0 + dy; clampT(); applyT(); return; }
+    if (vReduced()) return;
+    const edge = (dy < 0 && vIdx >= vList.length - 1) || (dy > 0 && vIdx <= 0);
+    vDy = edge ? dy * CS.RUBBER : dy;
+    if (!vRaf) vRaf = requestAnimationFrame(() => { vRaf = 0; if (g && g.mode === 'one') layers(vDy, 0); });
   }
 });
 function endPointer(e, cancel) {
   if (!pts.has(e.pointerId)) return; pts.delete(e.pointerId);
   if (!g) return;
   if (g.mode === 'pinch') {
-    if (pts.size === 1) { const [p] = [...pts.values()]; g = {mode: 'one', x0: p.x, y0: p.y, tx0: vTx, ty0: vTy, t0: 0, moved: true, lt: Date.now(), ly: p.y, vy: 0}; }
+    if (pts.size === 1) { const [p] = [...pts.values()]; g = {mode: 'one', x0: p.x, y0: p.y, tx0: vTx, ty0: vTy, t0: 0, moved: true, buf: [{y: 0, t: performance.now()}]}; }
     else if (!pts.size) { if (vS < 1.05) { vS = 1; vTx = vTy = 0; vSlots[1].img.classList.add('anim'); applyT(); } g = null; }
     return;
   }
-  const dx = e.clientX - g.x0, dy = e.clientY - g.y0, wasZoomed = vS > 1.01, vy = g.vy;
+  cancelAnimationFrame(vRaf); vRaf = 0;
+  const dx = e.clientX - g.x0, dy = e.clientY - g.y0, wasZoomed = vS > 1.01, buf = g.buf;
   const moved = g.moved || Math.abs(dx) + Math.abs(dy) > 10, quick = Date.now() - g.t0 < 300; g = null;
   if (!wasZoomed && (moved || cancel)) {
-    if (!cancel && Math.abs(dy) > Math.abs(dx) && (Math.abs(dy) > vH() * 0.18 || (Math.abs(vy) > 0.5 && Math.abs(dy) > 30))) goPhoto(dy < 0 ? 1 : -1);
-    else setStrip(0, true);
+    const a = buf[0], b = buf[buf.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) : 0, H = vH(), cur = vDy; vDy = 0;
+    let dir = 0;
+    if (!cancel && Math.abs(dy) > Math.abs(dx)) {
+      if ((dy < -H * CS.COMMIT || (v < -CS.FLICK && dy < 0)) && vIdx < vList.length - 1) dir = 1;
+      else if ((dy > H * CS.COMMIT || (v > CS.FLICK && dy > 0)) && vIdx > 0) dir = -1;
+    }
+    settle(dir, vReduced() ? 0 : cur, v);
     return;
   }
+  vDy = 0;
   if (cancel || moved || !quick) return;
   const now = Date.now(), here = {x: e.clientX, y: e.clientY};
   if (now - lastTap < 300 && lastXY && Math.hypot(here.x - lastXY.x, here.y - lastXY.y) < 40) {
@@ -1295,7 +1342,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.5.1';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.6.0';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
