@@ -247,7 +247,6 @@ button:disabled{opacity:.38;cursor:default}
 .fmos{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:2px;aspect-ratio:1;width:100%;border-radius:16px;overflow:hidden;background:var(--glass);border:1px solid var(--glass-border);position:relative}
 .fmos.n1 img{grid-area:1/1/3/3}.fmos.n2 img{grid-row:1/3}.fmos.n3 img:first-child{grid-row:1/3}
 .fmos img{width:100%;height:100%;object-fit:cover;display:block;background:var(--surface-2);opacity:0;transition:opacity .15s}.fmos img.ok{opacity:1}
-.fmos .cb{top:8px;right:8px}
 .fname{display:flex;flex-direction:column;gap:2px;min-width:0;padding:0 2px}
 .fname b{font:600 14px/18px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fname span{font:500 12px/16px var(--font-sans);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1399,7 +1398,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.8.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.8.1';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1562,7 +1561,7 @@ function renderFolders() {
   else if (!groups.length) { $('fldEmptyText').textContent = 'No folder has photos that match the filters.'; $('fldEmptyBtn').hidden = true; }
   $('fldGrid').innerHTML = groups.map(([name, list]) => {
     const i = name.lastIndexOf('/'), top = list.slice(0, 4);
-    return `<button class="fld" data-fld="${esc(name)}" aria-label="${esc(name)}, ${list.length} photos"><span class="fmos n${top.length}">${top.map(p => `<img alt="" data-thumb="${esc(p.key)}">`).join('')}<span class="cb">${short(list.length)}</span></span><span class="fname"><b>${esc(i > 0 ? name.slice(i + 1) : name)}</b><span>${i > 0 ? esc(name.slice(0, i)) + ' · ' : ''}${fmtN(list.length)} ${list.length === 1 ? 'photo' : 'photos'}</span></span></button>`;
+    return `<button class="fld" data-fld="${esc(name)}" aria-label="${esc(name)}, ${list.length} photos"><span class="fmos n${top.length}">${top.map(p => `<img alt="" data-thumb="${esc(p.key)}">`).join('')}</span><span class="fname"><b>${esc(i > 0 ? name.slice(i + 1) : name)}</b><span>${i > 0 ? esc(name.slice(0, i)) + ' · ' : ''}${fmtN(list.length)} ${list.length === 1 ? 'photo' : 'photos'}</span></span></button>`;
   }).join('');
   $('fldGrid').querySelectorAll('img[data-thumb]').forEach(im => useThumb(im, im.dataset.thumb));
 }
