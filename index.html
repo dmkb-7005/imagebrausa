@@ -1004,7 +1004,7 @@ async function fillSlot(s, idx) {
   s.key = r ? r.key : null;
   if (!r) { s.img.removeAttribute('src'); s.el.hidden = true; return; }
   s.el.hidden = false;
-  const u = await thumbUrl(r.key);
+  const u = vScreen.get(r.key) || await thumbUrl(r.key);   // screen-sized version if it's ready, else the grid preview
   if (s.key === r.key && u) { s.img.src = u; fitSlot(s); }
 }
 function openViewer(key, list) {
@@ -1014,14 +1014,45 @@ function openViewer(key, list) {
   showAt(); $('vClose').focus();
 }
 function closeViewer() { if (vHist) history.back(); else hideViewer(); }
-function hideViewer() { $('viewer').hidden = true; vSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } }
+function hideViewer() { $('viewer').hidden = true; vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
 window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
 async function showAt() {
   vS = 1; vTx = vTy = 0; layers(0, 0);
   await Promise.all([fillSlot(vSlots[0], vIdx - 1), fillSlot(vSlots[1], vIdx), fillSlot(vSlots[2], vIdx + 1)]);
   vSlots.forEach(fitSlot); afterMove();
 }
-function afterMove() { updateInfo(); loadFull(++vSeq); }
+function afterMove() { updateInfo(); const seq = ++vSeq; loadFull(seq).then(() => { if (seq === vSeq) preloadNeighbours(); }); }
+/* screen-sized versions of the previous and next photo, made in the background while the current one is shown,
+   so a swipe lands on a sharp photo. Short side = the screen's short side in device pixels (1080 on the A55), at most 1440. */
+const vScreen = new Map();   // key -> object URL
+let vPreSeq = 0;
+const screenTarget = () => Math.min(1440, Math.round(Math.min(screen.width, screen.height) * (devicePixelRatio || 1)));
+async function makeScreen(r) {
+  const f = folderById(r.folderId); if (!(r.h && f?.granted)) return null;
+  const file = await r.h.getFile(), T = screenTarget();
+  const slot = vSlots.find(x => x.key === r.key), ar = r.pw ? r.pw / r.ph : slot ? slot.ar : 4 / 3, short = r.pw ? Math.min(r.pw, r.ph) : Infinity;
+  const opt = side => side === 'w' ? {resizeWidth: T, resizeQuality: 'high'} : {resizeHeight: T, resizeQuality: 'high'};
+  let bmp = await createImageBitmap(file, short <= T ? {} : opt(ar >= 1 ? 'h' : 'w'));
+  if (short > T && Math.min(bmp.width, bmp.height) < T * 0.95) { bmp.close(); bmp = await createImageBitmap(file, opt(ar >= 1 ? 'w' : 'h')); }   // turned photo (EXIF orientation): resize the other side
+  const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+  const u = URL.createObjectURL(await c.convertToBlob({type: 'image/jpeg', quality: 0.92}));
+  const im = new Image(); im.src = u; try { await im.decode(); } catch (e) {}
+  return u;
+}
+async function preloadNeighbours() {
+  const seq = ++vPreSeq;
+  for (const d of [1, -1]) {   // the next (older) photo first: that's the usual direction
+    const r = vList[vIdx + d]; if (!r || vScreen.has(r.key)) continue;
+    let u = null; try { u = await makeScreen(r); } catch (e) {}
+    if (!u) continue;
+    if ($('viewer').hidden) { URL.revokeObjectURL(u); return; }
+    vScreen.set(r.key, u);
+    const s = vSlots.find(x => x.key === r.key && x !== vSlots[1]); if (s) s.img.src = u;
+    if (seq !== vPreSeq) break;   // moved on meanwhile: the next round starts from the new photo
+  }
+  const keep = new Set([-1, 0, 1].map(d => vList[vIdx + d]?.key));
+  for (const [k, u] of vScreen) if (vScreen.size > 6 && !keep.has(k)) { URL.revokeObjectURL(u); vScreen.delete(k); }
+}
 const vchip = (icon, text, cls = '') => `<span class="vchip ${cls}">${ico(icon)}<span>${esc(text)}</span></span>`;
 function updateInfo() {
   const r = vList[vIdx]; if (!r) return;
@@ -1398,7 +1429,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.6.3';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.6.4';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
