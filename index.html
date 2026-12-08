@@ -140,6 +140,7 @@ button:disabled{opacity:.38;cursor:default}
 .vtop{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top,0px)) 4px 12px 16px;background:linear-gradient(rgba(5,8,14,.75),transparent);transition:opacity .2s}
 .vpos{flex:1;font:600 14px/20px var(--font-figures);font-variant-numeric:tabular-nums;color:var(--text-2)}
 .vtop .xn-icon-btn{background:rgba(35,42,57,.6)}
+.vtop .vzoom{width:auto;min-width:var(--touch-min);padding:0 14px;font:600 14px/20px var(--font-figures);font-variant-numeric:tabular-nums}
 .vtop .xn-icon-btn[aria-pressed="true"]{background:var(--info-bg);color:var(--accent)}
 .vcap{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:28px 12px calc(14px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(5,8,14,.85));transition:opacity .2s}
 .vchips{display:flex;flex-wrap:wrap;gap:6px}
@@ -154,7 +155,7 @@ button:disabled{opacity:.38;cursor:default}
 .vpeek img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
 .vpeek.up{-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.5));mask-image:linear-gradient(#000,rgba(0,0,0,.5))}
 .vpeek.dn{-webkit-mask-image:linear-gradient(rgba(0,0,0,.5),#000);mask-image:linear-gradient(rgba(0,0,0,.5),#000)}
-.viewer.rot .vpeek{display:none}
+.viewer.rot .vpeek,.viewer.tall .vpeek{display:none}
 .viewer.zoomed .vpeek{opacity:0!important;pointer-events:none;transition:opacity .15s!important}
 /* while a preview grows into the photo (and the photo shrinks into a preview) the layers carry the same fade */
 @property --mt{syntax:'<number>';inherits:false;initial-value:1}
@@ -455,7 +456,7 @@ button:disabled{opacity:.38;cursor:default}
 
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
   <div class="vstage" id="vStage"><div id="vStrip"><div class="vslot"><img alt="" draggable="false"></div><div class="vslot"><img alt="" draggable="false"></div><div class="vslot"><img alt="" draggable="false"></div></div></div>
-  <div class="vtop"><span class="vpos" id="vPos"></span><button class="xn-icon-btn" id="vInfo" aria-pressed="true"></button><button class="xn-icon-btn" id="vRot" aria-pressed="false"></button><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
+  <div class="vtop"><span class="vpos" id="vPos"></span><button class="xn-icon-btn vzoom" id="vZoom" hidden></button><button class="xn-icon-btn" id="vInfo" aria-pressed="true"></button><button class="xn-icon-btn" id="vRot" aria-pressed="false"></button><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
   <div class="vcap"><div class="vchips" id="vChips"></div></div>
   <button class="vpeek up" id="vPeekUp" aria-label="Previous photo" hidden><img alt="" draggable="false"></button>
   <button class="vpeek dn" id="vPeekDn" aria-label="Next photo" hidden><img alt="" draggable="false"></button>
@@ -951,7 +952,19 @@ const vReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const vSlots = [...$('vStrip').children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));
 for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); placePeeks(); } });
 const vH = () => vStage.clientHeight;
-const curT = () => { $('viewer').classList.toggle('zoomed', vS > 1.01); return `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`; };   // zoomed in: previews hidden
+const curT = () => { $('viewer').classList.toggle('zoomed', vS > 1.01); zoomLabel(); return `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`; };   // zoomed in: previews hidden
+// zoom level as a share of the photo's own pixels (100% = one photo pixel per screen pixel); shown only when zoomed in
+function zoomLabel() {
+  const el = $('vZoom'), s = vSlots[1], r = vList[vIdx];
+  if (!(vS > 1.01) || !s || !r) { el.hidden = true; hideOriginal(); return; }
+  const px = r.pw || s.img.naturalWidth, w = parseFloat(s.img.style.width) || 0;
+  const pct = px && w ? w * vS * (devicePixelRatio || 1) / px * 100 : vS * 100;
+  el.textContent = (pct < 10 ? pct.toFixed(1) : Math.round(pct)) + '%';
+  showOriginal();
+  el.setAttribute('aria-label', `Zoom ${el.textContent}. Tap to fit the photo to the screen`);
+  el.hidden = false;
+}
+$('vZoom').onclick = () => { vS = 1; vTx = vTy = 0; vSlots[1].img.classList.add('anim'); applyT(); };
 function applyT() { vSlots[1].img.style.transform = curT(); }
 function fitSlot(s) {
   const cw = vStage.clientWidth, ch = vStage.clientHeight; if (!cw) return;
@@ -967,13 +980,14 @@ function fitSlot(s) {
 function layers(dy, dur, force) {
   const H = vH(), p = dy / H, a = Math.min(1, Math.abs(p)), sgn = p < 0 ? 1 : -1, rest = !dy && !dur;
   const inc = force != null ? force : p < 0 && vIdx < vList.length - 1 ? 2 : p > 0 && vIdx > 0 ? 0 : -1;   // incoming layer, if any
-  const peek = !vRot && inc >= 0 && !vReduced(), E = CS.EASE;
+  const ok = !vRot && inc >= 0 && !vReduced(), E = CS.EASE;
+  const growIn = ok && !isTall(vSlots[1]), shrinkOut = ok && !isTall(vSlots[inc]);   // previews only exist next to a landscape photo
   const T = dur ? `transform ${dur}ms ${E}, opacity ${dur}ms ${E}, --mt ${dur}ms ${E}, --mb ${dur}ms ${E}` : 'none';
   vSlots.forEach((s, i) => {
     const park = i === 1 ? 0 : (i - 1) * H;
     let tf, op = 1, z = 1, mt = 1, mb = 1, mask = false;
     if (inc < 0) tf = `translate3d(0,${i === 1 ? dy : park}px,0)`;
-    else if (peek && (i === 1 || i === inc)) {
+    else if ((i === 1 && shrinkOut) || (i === inc && growIn)) {
       mask = true;
       const below = inc === 2, k = PEEK / (s.box.h || H);
       if (i === 1) {   // current → the preview spot on the far side, measured against the incoming photo
@@ -997,7 +1011,7 @@ function layers(dy, dur, force) {
   const up = $('vPeekUp'), dn = $('vPeekDn');
   if (rest || inc < 0) { for (const el of [up, dn]) Object.assign(el.style, {transition: dur ? `opacity ${dur}ms ${E}, transform ${dur}ms ${E}` : 'none', opacity: '', transform: 'translateX(-50%)'}); return; }
   const incEl = inc === 2 ? dn : up, far = inc === 2 ? up : dn, dir = inc === 2 ? -1 : 1;
-  Object.assign(incEl.style, {transition: 'none', opacity: peek ? 0 : 1 - a, transform: 'translateX(-50%)'});
+  Object.assign(incEl.style, {transition: 'none', opacity: growIn ? 0 : 1 - a, transform: 'translateX(-50%)'});
   Object.assign(far.style, {transition: dur ? `opacity ${dur}ms ${E}, transform ${dur}ms ${E}` : 'none', opacity: 1 - a, transform: `translateX(-50%) translateY(${dir * 24 * a}px)`});
 }
 async function thumbUrl(key) {
@@ -1008,7 +1022,7 @@ async function thumbUrl(key) {
 async function fillSlot(s, idx) {
   const r = vList[idx];
   if (s.url) { URL.revokeObjectURL(s.url); s.url = null; }
-  s.key = r ? r.key : null;
+  s.full = null; s.key = r ? r.key : null;
   if (!r) { s.img.removeAttribute('src'); s.el.hidden = true; return; }
   s.el.hidden = false;
   const u = vScreen.get(r.key) || await thumbUrl(r.key);   // screen-sized version if it's ready, else the grid preview
@@ -1021,7 +1035,7 @@ function openViewer(key, list) {
   showAt(); $('vClose').focus();
 }
 function closeViewer() { if (vHist) history.back(); else hideViewer(); }
-function hideViewer() { $('viewer').hidden = true; for (const id of ['vPeekUp', 'vPeekDn']) { $(id).hidden = true; $(id).firstElementChild.removeAttribute('src'); } vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
+function hideViewer() { $('viewer').hidden = true; for (const id of ['vPeekUp', 'vPeekDn']) { $(id).hidden = true; $(id).firstElementChild.removeAttribute('src'); } vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; s.full = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
 window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
 async function showAt() {
   vS = 1; vTx = vTy = 0; layers(0, 0);
@@ -1062,6 +1076,7 @@ async function preloadNeighbours() {
 }
 /* previews: centred in the free space above / below the photo, between the bars; just inside the bars when there's no room */
 const PEEK = 64;
+const isTall = s => s.box.h > s.box.w;   // portrait photo (as shown): no previews, they would sit on the photo
 let peekBars = {top: 0, bot: 0};
 function peekY(side, b) {   // top of the preview above (side -1) or below (+1) a photo of box b
   const H = vH(), pt = (H - (b.h || H)) / 2, pb = pt + (b.h || H), {top, bot} = peekBars;
@@ -1082,7 +1097,7 @@ function fillPeeks() {
 }
 function placePeeks() {
   const v = $('viewer'); if (v.hidden) return;
-  v.classList.toggle('rot', vRot);
+  v.classList.toggle('rot', vRot); v.classList.toggle('tall', isTall(vSlots[1]));
   const H = vH(), bare = v.classList.contains('bare');
   peekBars = {top: bare ? 12 : v.querySelector('.vtop').offsetHeight, bot: H - (bare || !vInfo ? 16 : v.querySelector('.vcap').offsetHeight)};
   for (const [el, side, s] of [[$('vPeekUp'), -1, vSlots[0]], [$('vPeekDn'), 1, vSlots[2]]]) {
@@ -1106,19 +1121,48 @@ function updateInfo() {
     !(r.h && f?.granted) ? vchip('info', 'Preview only. Reconnect folders for full size', 'warn') : ''].join('');
   placePeeks();
 }
+// The current photo is shown at screen size (the same version the neighbours get), so transitions only ever move
+// light images. The original file is decoded only while zoomed in, and dropped again when zooming out.
 async function loadFull(seq) {
   const r = vList[vIdx], f = r && folderById(r.folderId), s = vSlots[1];
   if (!r || !(r.h && f?.granted)) return;
   try {
-    const file = await r.h.getFile(); if (seq !== vSeq) return;
-    const u = URL.createObjectURL(file), im = new Image();
+    if (!r.pw) await measure(r);   // older imports: read the pixel size once
+    let u = vScreen.get(r.key);
+    if (!u) {
+      u = await makeScreen(r); if (!u) return;
+      if ($('viewer').hidden) { URL.revokeObjectURL(u); return; }
+      vScreen.set(r.key, u);
+    }
+    if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key || s.full) return;
+    if (s.img.src !== u) s.img.src = u;
+    if (s.url) { URL.revokeObjectURL(s.url); s.url = null; }
+  } catch (e) {}
+}
+async function measure(r) {
+  const u = URL.createObjectURL(await r.h.getFile()), im = new Image();
+  await new Promise(res => { im.onload = im.onerror = res; im.src = u; });   // header only, no decode
+  URL.revokeObjectURL(u);
+  if (im.naturalWidth && !r.pw) { r.pw = im.naturalWidth; r.ph = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // pw/ph: r.h is the file handle
+}
+async function showOriginal() {
+  const r = vList[vIdx], f = r && folderById(r.folderId), s = vSlots[1], seq = vSeq;
+  if (!r || !(r.h && f?.granted) || s.full) return;
+  s.full = r.key;
+  try {
+    const u = URL.createObjectURL(await r.h.getFile()), im = new Image();
     im.src = u;
     try { await im.decode(); } catch (e) { await new Promise(res => { im.onload = im.onerror = res; }); }   // decoded first, so the swap never flickers
-    if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key || !im.naturalWidth) { URL.revokeObjectURL(u); return; }
+    if (seq !== vSeq || s !== vSlots[1] || s.key !== r.key || s.full !== r.key || !(vS > 1.01) || !im.naturalWidth) { URL.revokeObjectURL(u); if (s.full === r.key) s.full = null; return; }
     if (s.url) URL.revokeObjectURL(s.url);
     s.url = u; s.img.src = u;
-    if (!r.pw) { r.pw = im.naturalWidth; r.ph = im.naturalHeight; updateInfo(); savePhoto(r).catch(() => {}); }   // pw/ph: r.h is the file handle
-  } catch (e) {}
+  } catch (e) { s.full = null; }
+}
+function hideOriginal() {
+  const s = vSlots[1]; if (!s || !s.full) return;
+  s.full = null;
+  const u = vScreen.get(s.key);
+  if (u && s.url) { s.img.src = u; URL.revokeObjectURL(s.url); s.url = null; }
 }
 function setInfo(on) { vInfo = on; $('viewer').classList.toggle('noinfo', !on); $('vInfo').setAttribute('aria-pressed', on); $('vInfo').setAttribute('aria-label', on ? 'Hide photo details' : 'Show photo details'); try { localStorage.setItem('photos-info', on ? '1' : '0'); } catch (e) {} }
 $('vInfo').onclick = () => { setInfo(!vInfo); placePeeks(); };
@@ -1476,7 +1520,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.9.1';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.9.3';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
