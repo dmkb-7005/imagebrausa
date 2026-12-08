@@ -150,11 +150,16 @@ button:disabled{opacity:.38;cursor:default}
 .vchip.warn{background:var(--warn-bg);color:var(--warn)}.vchip.warn .xn-ico{color:var(--warn)}
 .viewer.bare .vtop,.viewer.bare .vcap{opacity:0;pointer-events:none}
 /* previews of the previous (above) and next (below) photo; faded towards the current photo */
-.vpeek{position:absolute;z-index:2;left:50%;top:0;transform:translateX(-50%);padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:pointer;transition:opacity .18s}
-.vpeek img{display:block;height:64px;width:auto;max-width:128px;object-fit:cover;-webkit-user-drag:none}
-.vpeek.up img{-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.5));mask-image:linear-gradient(#000,rgba(0,0,0,.5))}
-.vpeek.dn img{-webkit-mask-image:linear-gradient(rgba(0,0,0,.5),#000);mask-image:linear-gradient(rgba(0,0,0,.5),#000)}
-.viewer.moving .vpeek{opacity:0;pointer-events:none}
+.vpeek{position:absolute;z-index:2;left:50%;top:0;height:64px;transform:translateX(-50%);padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:pointer}
+.vpeek img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.vpeek.up{-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.5));mask-image:linear-gradient(#000,rgba(0,0,0,.5))}
+.vpeek.dn{-webkit-mask-image:linear-gradient(rgba(0,0,0,.5),#000);mask-image:linear-gradient(rgba(0,0,0,.5),#000)}
+.viewer.rot .vpeek{display:none}
+.viewer.zoomed .vpeek{opacity:0!important;pointer-events:none;transition:opacity .15s!important}
+/* while a preview grows into the photo (and the photo shrinks into a preview) the layers carry the same fade */
+@property --mt{syntax:'<number>';inherits:false;initial-value:1}
+@property --mb{syntax:'<number>';inherits:false;initial-value:1}
+.vslot.mask{-webkit-mask-image:linear-gradient(rgba(0,0,0,var(--mt)),rgba(0,0,0,var(--mb)));mask-image:linear-gradient(rgba(0,0,0,var(--mt)),rgba(0,0,0,var(--mb)));-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center}
 .about{display:flex;flex-direction:column;padding:6px 16px 16px;border-radius:var(--radius-card)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;line-height:20px;border-bottom:1px solid var(--glass-border)}
 .kv .k{color:var(--muted);flex:none}.kv .v{text-align:right;min-width:0;overflow-wrap:anywhere}.kv .num{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
@@ -944,9 +949,9 @@ const vBase = () => Math.max(200, Math.min(1200, +settings.transition || 420)); 
 const vReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // three full-screen layers, each centring its photo: [previous (newer), current, next (older)]
 const vSlots = [...$('vStrip').children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));
-for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); if (s === vSlots[1]) placePeeks(); } });
+for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); placePeeks(); } });
 const vH = () => vStage.clientHeight;
-const curT = () => `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`;
+const curT = () => { $('viewer').classList.toggle('zoomed', vS > 1.01); return `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`; };   // zoomed in: previews hidden
 function applyT() { vSlots[1].img.style.transform = curT(); }
 function fitSlot(s) {
   const cw = vStage.clientWidth, ch = vStage.clientHeight; if (!cw) return;
@@ -954,22 +959,46 @@ function fitSlot(s) {
   const w = a * k, h = k; s.box = {w: vRot ? h : w, h: vRot ? w : h};
   Object.assign(s.img.style, {width: w + 'px', height: h + 'px', left: (cw - w) / 2 + 'px', top: (ch - h) / 2 + 'px'});
   s.img.style.transform = s === vSlots[1] ? curT() : `rotate(${vRot ? 90 : 0}deg)`;
+  s.el.style.webkitMaskSize = s.el.style.maskSize = `${s.box.w}px ${s.box.h}px`;
 }
-// per-frame layer styles from the finger offset dy (negative = up = next); only transform and opacity change
-function layers(dy, dur) {
-  $('viewer').classList.toggle('moving', !!dy);
-  const H = vH(), p = dy / H, a = Math.min(1, Math.abs(p)), sgn = p < 0 ? 1 : -1;
-  const inc = p < 0 && vIdx < vList.length - 1 ? 2 : p > 0 && vIdx > 0 ? 0 : -1;   // incoming layer, if any
-  const T = dur ? `transform ${dur}ms ${CS.EASE}, opacity ${dur}ms ${CS.EASE}` : 'none';
+// per-frame layer styles from the finger offset dy (negative = up = next); only transform, opacity and the fade change.
+// With previews (not rotated): the incoming photo grows out of its preview into place, and the current photo shrinks into
+// the preview spot on the other side. Rotated, or at the ends: the spec's card stack. force = incoming layer for a snap-back.
+function layers(dy, dur, force) {
+  const H = vH(), p = dy / H, a = Math.min(1, Math.abs(p)), sgn = p < 0 ? 1 : -1, rest = !dy && !dur;
+  const inc = force != null ? force : p < 0 && vIdx < vList.length - 1 ? 2 : p > 0 && vIdx > 0 ? 0 : -1;   // incoming layer, if any
+  const peek = !vRot && inc >= 0 && !vReduced(), E = CS.EASE;
+  const T = dur ? `transform ${dur}ms ${E}, opacity ${dur}ms ${E}, --mt ${dur}ms ${E}, --mb ${dur}ms ${E}` : 'none';
   vSlots.forEach((s, i) => {
     const park = i === 1 ? 0 : (i - 1) * H;
-    let tf, op = 1, z = 1;
+    let tf, op = 1, z = 1, mt = 1, mb = 1, mask = false;
     if (inc < 0) tf = `translate3d(0,${i === 1 ? dy : park}px,0)`;
+    else if (peek && (i === 1 || i === inc)) {
+      mask = true;
+      const below = inc === 2, k = PEEK / (s.box.h || H);
+      if (i === 1) {   // current → the preview spot on the far side, measured against the incoming photo
+        const y = peekY(below ? -1 : 1, vSlots[inc].box) + PEEK / 2 - H / 2;
+        tf = `translate3d(0,${y * a}px,0) scale(${1 + (k - 1) * a})`;
+        if (below) mb = 1 - 0.5 * a; else mt = 1 - 0.5 * a;
+      } else {         // incoming: from its preview spot to full size
+        const y = peekY(below ? 1 : -1, vSlots[1].box) + PEEK / 2 - H / 2;
+        tf = `translate3d(0,${y * (1 - a)}px,0) scale(${k + (1 - k) * a})`; z = 2;
+        if (below) mt = 0.5 + 0.5 * a; else mb = 0.5 + 0.5 * a;
+      }
+    }
     else if (i === 1) { tf = `translate3d(0,${-sgn * H * CS.LIFT * a}px,0) scale(${1 - CS.SHRINK * a})`; op = 1 - a; }
     else if (i === inc) { tf = `translate3d(0,${sgn * H * (1 - a)}px,0)`; z = 2; }
     else tf = `translate3d(0,${park}px,0)`;
     Object.assign(s.el.style, {transition: T, transform: tf, opacity: op, zIndex: z});
+    s.el.style.setProperty('--mt', mt); s.el.style.setProperty('--mb', mb);
+    s.el.classList.toggle('mask', mask && !rest);
   });
+  // the preview elements: the incoming one is replaced by its layer; the far one slides off and fades
+  const up = $('vPeekUp'), dn = $('vPeekDn');
+  if (rest || inc < 0) { for (const el of [up, dn]) Object.assign(el.style, {transition: dur ? `opacity ${dur}ms ${E}, transform ${dur}ms ${E}` : 'none', opacity: '', transform: 'translateX(-50%)'}); return; }
+  const incEl = inc === 2 ? dn : up, far = inc === 2 ? up : dn, dir = inc === 2 ? -1 : 1;
+  Object.assign(incEl.style, {transition: 'none', opacity: peek ? 0 : 1 - a, transform: 'translateX(-50%)'});
+  Object.assign(far.style, {transition: dur ? `opacity ${dur}ms ${E}, transform ${dur}ms ${E}` : 'none', opacity: 1 - a, transform: `translateX(-50%) translateY(${dir * 24 * a}px)`});
 }
 async function thumbUrl(key) {
   const u = urls.get(key); if (u) return u;
@@ -992,7 +1021,7 @@ function openViewer(key, list) {
   showAt(); $('vClose').focus();
 }
 function closeViewer() { if (vHist) history.back(); else hideViewer(); }
-function hideViewer() { $('viewer').hidden = true; $('viewer').classList.remove('moving'); for (const id of ['vPeekUp', 'vPeekDn']) { $(id).hidden = true; $(id).firstElementChild.removeAttribute('src'); } vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
+function hideViewer() { $('viewer').hidden = true; for (const id of ['vPeekUp', 'vPeekDn']) { $(id).hidden = true; $(id).firstElementChild.removeAttribute('src'); } vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
 window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
 async function showAt() {
   vS = 1; vTx = vTy = 0; layers(0, 0);
@@ -1033,25 +1062,34 @@ async function preloadNeighbours() {
 }
 /* previews: centred in the free space above / below the photo, between the bars; just inside the bars when there's no room */
 const PEEK = 64;
-async function fillPeeks() {
+let peekBars = {top: 0, bot: 0};
+function peekY(side, b) {   // top of the preview above (side -1) or below (+1) a photo of box b
+  const H = vH(), pt = (H - (b.h || H)) / 2, pb = pt + (b.h || H), {top, bot} = peekBars;
+  if (side < 0) { const g = pt - top; return g >= PEEK + 16 ? top + (g - PEEK) / 2 : top + 4; }
+  const g = bot - pb; return g >= PEEK + 16 ? pb + (g - PEEK) / 2 : bot - PEEK - 4;
+}
+function fillPeeks() {
   for (const [id, d] of [['vPeekUp', -1], ['vPeekDn', 1]]) {
     const r = vList[vIdx + d], el = $(id), im = el.firstElementChild;
-    if (!r) { el.hidden = true; im.removeAttribute('src'); continue; }
+    if (!r) { el.hidden = true; im.removeAttribute('src'); delete el.dataset.k; continue; }
     el.dataset.k = r.key;
-    const u = await thumbUrl(r.key);
-    if (el.dataset.k !== r.key) continue;
-    if (u) { im.src = u; el.hidden = false; } else el.hidden = true;
+    const u = urls.get(r.key);   // cached: set at once, so the swap at the end of a transition shows no old picture
+    if (u) { im.src = u; el.hidden = false; continue; }
+    el.hidden = true;
+    thumbUrl(r.key).then(v => { if (v && el.dataset.k === r.key) { im.src = v; el.hidden = false; placePeeks(); } });
   }
   placePeeks();
 }
 function placePeeks() {
   const v = $('viewer'); if (v.hidden) return;
-  const H = vH(), b = vSlots[1].box, bare = v.classList.contains('bare');
-  const top = bare ? 12 : v.querySelector('.vtop').offsetHeight, bot = H - (bare || !vInfo ? 16 : v.querySelector('.vcap').offsetHeight);
-  const pt = (H - b.h) / 2, pb = pt + b.h;
-  const g1 = pt - top, g2 = bot - pb;
-  $('vPeekUp').style.top = (g1 >= PEEK + 16 ? top + (g1 - PEEK) / 2 : top + 4) + 'px';
-  $('vPeekDn').style.top = (g2 >= PEEK + 16 ? pb + (g2 - PEEK) / 2 : bot - PEEK - 4) + 'px';
+  v.classList.toggle('rot', vRot);
+  const H = vH(), bare = v.classList.contains('bare');
+  peekBars = {top: bare ? 12 : v.querySelector('.vtop').offsetHeight, bot: H - (bare || !vInfo ? 16 : v.querySelector('.vcap').offsetHeight)};
+  for (const [el, side, s] of [[$('vPeekUp'), -1, vSlots[0]], [$('vPeekDn'), 1, vSlots[2]]]) {
+    const ar = s.box.w && s.box.h ? s.box.w / s.box.h : 4 / 3;
+    el.style.width = Math.min(PEEK * ar, 128) + 'px';
+    el.style.top = peekY(side, vSlots[1].box) + 'px';
+  }
 }
 $('vPeekUp').onclick = () => goPhoto(-1);
 $('vPeekDn').onclick = () => goPhoto(1);
@@ -1107,7 +1145,8 @@ function settle(dir, dy, v) {
     return finish(dir, 160);
   }
   const d = vBase();   // always the duration from Settings, whatever the swipe speed
-  layers(target, d);
+  if (dir) layers(target, d);
+  else layers(0, d, dy < 0 && vIdx < vList.length - 1 ? 2 : dy > 0 && vIdx > 0 ? 0 : null);
   finish(dir, d);
 }
 let vFinish = null;   // ends a running transition at once (a new touch or key skips it)
@@ -1121,6 +1160,9 @@ function finish(dir, d) {
       vSlots.forEach(fitSlot); layers(0, 0);   // roles swapped with no transition: nothing visibly moves
       fillSlot(dir > 0 ? vSlots[2] : vSlots[0], vIdx + dir);
       afterMove();
+      const far = $(dir > 0 ? 'vPeekDn' : 'vPeekUp');   // the preview that wasn't on screen yet fades in
+      Object.assign(far.style, {transition: 'none', opacity: 0});
+      requestAnimationFrame(() => requestAnimationFrame(() => Object.assign(far.style, {transition: 'opacity .2s', opacity: ''})));
     } else layers(0, 0);
     vBusy = false;
   };
@@ -1189,6 +1231,7 @@ function endPointer(e, cancel) {
     settle(dir, vReduced() ? 0 : cur, v);
     return;
   }
+  if (vDy) layers(0, 0);   // a tap with a few px of finger movement: put everything back (previews included)
   vDy = 0;
   if (cancel || moved || !quick) return;
   const now = Date.now(), here = {x: e.clientX, y: e.clientY};
@@ -1433,7 +1476,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.9.0';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.9.1';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
