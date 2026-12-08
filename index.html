@@ -149,6 +149,12 @@ button:disabled{opacity:.38;cursor:default}
 .vchip.fig>span{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
 .vchip.warn{background:var(--warn-bg);color:var(--warn)}.vchip.warn .xn-ico{color:var(--warn)}
 .viewer.bare .vtop,.viewer.bare .vcap{opacity:0;pointer-events:none}
+/* previews of the previous (above) and next (below) photo; faded towards the current photo */
+.vpeek{position:absolute;z-index:2;left:50%;top:0;transform:translateX(-50%);padding:0;border:0;background:none;border-radius:8px;overflow:hidden;cursor:pointer;transition:opacity .18s}
+.vpeek img{display:block;height:64px;width:auto;max-width:128px;object-fit:cover;-webkit-user-drag:none}
+.vpeek.up img{-webkit-mask-image:linear-gradient(#000,rgba(0,0,0,.5));mask-image:linear-gradient(#000,rgba(0,0,0,.5))}
+.vpeek.dn img{-webkit-mask-image:linear-gradient(rgba(0,0,0,.5),#000);mask-image:linear-gradient(rgba(0,0,0,.5),#000)}
+.viewer.moving .vpeek{opacity:0;pointer-events:none}
 .about{display:flex;flex-direction:column;padding:6px 16px 16px;border-radius:var(--radius-card)}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;line-height:20px;border-bottom:1px solid var(--glass-border)}
 .kv .k{color:var(--muted);flex:none}.kv .v{text-align:right;min-width:0;overflow-wrap:anywhere}.kv .num{font-family:var(--font-figures);font-variant-numeric:tabular-nums}
@@ -446,6 +452,8 @@ button:disabled{opacity:.38;cursor:default}
   <div class="vstage" id="vStage"><div id="vStrip"><div class="vslot"><img alt="" draggable="false"></div><div class="vslot"><img alt="" draggable="false"></div><div class="vslot"><img alt="" draggable="false"></div></div></div>
   <div class="vtop"><span class="vpos" id="vPos"></span><button class="xn-icon-btn" id="vInfo" aria-pressed="true"></button><button class="xn-icon-btn" id="vRot" aria-pressed="false"></button><button class="xn-icon-btn" id="vClose" aria-label="Close photo"></button></div>
   <div class="vcap"><div class="vchips" id="vChips"></div></div>
+  <button class="vpeek up" id="vPeekUp" aria-label="Previous photo" hidden><img alt="" draggable="false"></button>
+  <button class="vpeek dn" id="vPeekDn" aria-label="Next photo" hidden><img alt="" draggable="false"></button>
 </div>
 
 <div class="xn-snackbar-dock" hidden id="snackDock"><div class="xn-snackbar" role="status" id="snack"></div></div>
@@ -936,7 +944,7 @@ const vBase = () => Math.max(200, Math.min(1200, +settings.transition || 420)); 
 const vReduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 // three full-screen layers, each centring its photo: [previous (newer), current, next (older)]
 const vSlots = [...$('vStrip').children].map(el => ({el, img: el.querySelector('img'), key: null, ar: 4 / 3, box: {w: 0, h: 0}, url: null}));
-for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); } });
+for (const s of vSlots) s.img.addEventListener('load', () => { if (s.img.naturalWidth) { s.ar = s.img.naturalWidth / s.img.naturalHeight; fitSlot(s); if (s === vSlots[1]) placePeeks(); } });
 const vH = () => vStage.clientHeight;
 const curT = () => `translate(${vTx}px,${vTy}px) scale(${vS}) rotate(${vRot ? 90 : 0}deg)`;
 function applyT() { vSlots[1].img.style.transform = curT(); }
@@ -949,6 +957,7 @@ function fitSlot(s) {
 }
 // per-frame layer styles from the finger offset dy (negative = up = next); only transform and opacity change
 function layers(dy, dur) {
+  $('viewer').classList.toggle('moving', !!dy);
   const H = vH(), p = dy / H, a = Math.min(1, Math.abs(p)), sgn = p < 0 ? 1 : -1;
   const inc = p < 0 && vIdx < vList.length - 1 ? 2 : p > 0 && vIdx > 0 ? 0 : -1;   // incoming layer, if any
   const T = dur ? `transform ${dur}ms ${CS.EASE}, opacity ${dur}ms ${CS.EASE}` : 'none';
@@ -983,14 +992,14 @@ function openViewer(key, list) {
   showAt(); $('vClose').focus();
 }
 function closeViewer() { if (vHist) history.back(); else hideViewer(); }
-function hideViewer() { $('viewer').hidden = true; vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
+function hideViewer() { $('viewer').hidden = true; $('viewer').classList.remove('moving'); for (const id of ['vPeekUp', 'vPeekDn']) { $(id).hidden = true; $(id).firstElementChild.removeAttribute('src'); } vSeq++; vPreSeq++; vBusy = false; for (const s of vSlots) { s.img.removeAttribute('src'); s.key = null; if (s.url) { URL.revokeObjectURL(s.url); s.url = null; } } for (const u of vScreen.values()) URL.revokeObjectURL(u); vScreen.clear(); }
 window.addEventListener('popstate', () => { if (vHist) { vHist = false; hideViewer(); } });
 async function showAt() {
   vS = 1; vTx = vTy = 0; layers(0, 0);
   await Promise.all([fillSlot(vSlots[0], vIdx - 1), fillSlot(vSlots[1], vIdx), fillSlot(vSlots[2], vIdx + 1)]);
   vSlots.forEach(fitSlot); afterMove();
 }
-function afterMove() { updateInfo(); const seq = ++vSeq; loadFull(seq).then(() => { if (seq === vSeq) preloadNeighbours(); }); }
+function afterMove() { updateInfo(); fillPeeks(); const seq = ++vSeq; loadFull(seq).then(() => { if (seq === vSeq) preloadNeighbours(); }); }
 /* screen-sized versions of the previous and next photo, made in the background while the current one is shown,
    so a swipe lands on a sharp photo. Short side = the screen's short side in device pixels (1080 on the A55), at most 1440. */
 const vScreen = new Map();   // key -> object URL
@@ -1022,6 +1031,31 @@ async function preloadNeighbours() {
   const keep = new Set([-1, 0, 1].map(d => vList[vIdx + d]?.key));
   for (const [k, u] of vScreen) if (vScreen.size > 6 && !keep.has(k)) { URL.revokeObjectURL(u); vScreen.delete(k); }
 }
+/* previews: centred in the free space above / below the photo, between the bars; just inside the bars when there's no room */
+const PEEK = 64;
+async function fillPeeks() {
+  for (const [id, d] of [['vPeekUp', -1], ['vPeekDn', 1]]) {
+    const r = vList[vIdx + d], el = $(id), im = el.firstElementChild;
+    if (!r) { el.hidden = true; im.removeAttribute('src'); continue; }
+    el.dataset.k = r.key;
+    const u = await thumbUrl(r.key);
+    if (el.dataset.k !== r.key) continue;
+    if (u) { im.src = u; el.hidden = false; } else el.hidden = true;
+  }
+  placePeeks();
+}
+function placePeeks() {
+  const v = $('viewer'); if (v.hidden) return;
+  const H = vH(), b = vSlots[1].box, bare = v.classList.contains('bare');
+  const top = bare ? 12 : v.querySelector('.vtop').offsetHeight, bot = H - (bare || !vInfo ? 16 : v.querySelector('.vcap').offsetHeight);
+  const pt = (H - b.h) / 2, pb = pt + b.h;
+  const g1 = pt - top, g2 = bot - pb;
+  $('vPeekUp').style.top = (g1 >= PEEK + 16 ? top + (g1 - PEEK) / 2 : top + 4) + 'px';
+  $('vPeekDn').style.top = (g2 >= PEEK + 16 ? pb + (g2 - PEEK) / 2 : bot - PEEK - 4) + 'px';
+}
+$('vPeekUp').onclick = () => goPhoto(-1);
+$('vPeekDn').onclick = () => goPhoto(1);
+
 const vchip = (icon, text, cls = '') => `<span class="vchip ${cls}">${ico(icon)}<span>${esc(text)}</span></span>`;
 function updateInfo() {
   const r = vList[vIdx]; if (!r) return;
@@ -1032,6 +1066,7 @@ function updateInfo() {
     r.model ? vchip('camera', r.model) : '', vchip('folder', folderLabel(r)), vchip('file', r.name),
     r.dateFrom === 'file' ? vchip('warn', 'Date from file, not camera', 'warn') : '',
     !(r.h && f?.granted) ? vchip('info', 'Preview only. Reconnect folders for full size', 'warn') : ''].join('');
+  placePeeks();
 }
 async function loadFull(seq) {
   const r = vList[vIdx], f = r && folderById(r.folderId), s = vSlots[1];
@@ -1048,12 +1083,12 @@ async function loadFull(seq) {
   } catch (e) {}
 }
 function setInfo(on) { vInfo = on; $('viewer').classList.toggle('noinfo', !on); $('vInfo').setAttribute('aria-pressed', on); $('vInfo').setAttribute('aria-label', on ? 'Hide photo details' : 'Show photo details'); try { localStorage.setItem('photos-info', on ? '1' : '0'); } catch (e) {} }
-$('vInfo').onclick = () => setInfo(!vInfo);
+$('vInfo').onclick = () => { setInfo(!vInfo); placePeeks(); };
 function setRotLabel() { $('vRot').setAttribute('aria-pressed', vRot); $('vRot').setAttribute('aria-label', vRot ? 'Rotate back' : 'Rotate to fill the screen'); }
-$('vRot').onclick = () => { vRot = !vRot; try { localStorage.setItem('photos-rot', vRot ? '1' : '0'); } catch (e) {} vS = 1; vTx = vTy = 0; vSlots[1].img.classList.add('anim'); vSlots.forEach(fitSlot); setRotLabel(); };
+$('vRot').onclick = () => { vRot = !vRot; try { localStorage.setItem('photos-rot', vRot ? '1' : '0'); } catch (e) {} vS = 1; vTx = vTy = 0; vSlots[1].img.classList.add('anim'); vSlots.forEach(fitSlot); setRotLabel(); placePeeks(); };
 setRotLabel();
 $('vClose').onclick = closeViewer;
-new ResizeObserver(() => { if (!$('viewer').hidden) { vSlots.forEach(fitSlot); if (!vBusy) layers(0, 0); } }).observe(vStage);
+new ResizeObserver(() => { if (!$('viewer').hidden) { vSlots.forEach(fitSlot); if (!vBusy) layers(0, 0); placePeeks(); } }).observe(vStage);
 function clampT() {
   const cw = vStage.clientWidth, ch = vStage.clientHeight, b = vSlots[1].box;
   const mx = Math.max(0, (b.w * vS - cw) / 2), my = Math.max(0, (b.h * vS - ch) / 2);
@@ -1161,7 +1196,7 @@ function endPointer(e, cancel) {
     clearTimeout(tapT2); lastTap = 0; vSlots[1].img.classList.add('anim');
     if (vS > 1.01) { vS = 1; vTx = vTy = 0; } else { const m = rel(here.x, here.y); vS = 2.5; vTx = m.x * (1 - vS); vTy = m.y * (1 - vS); clampT(); }
     applyT();
-  } else { lastTap = now; lastXY = here; clearTimeout(tapT2); tapT2 = setTimeout(() => $('viewer').classList.toggle('bare'), 300); }
+  } else { lastTap = now; lastXY = here; clearTimeout(tapT2); tapT2 = setTimeout(() => { $('viewer').classList.toggle('bare'); placePeeks(); }, 300); }
 }
 vStage.addEventListener('pointerup', e => endPointer(e, false));
 vStage.addEventListener('pointercancel', e => endPointer(e, true));
@@ -1398,7 +1433,7 @@ document.addEventListener('click', e => {
 $('navFilter').addEventListener('click', e => { e.preventDefault(); if ($('fsheet').hidden) openFilter(); else closeFilter(); });
 
 /* ---------- about this version, check for updates ---------- */
-const APP_VERSION = '0.8.1';   // bump with each release; the deploy workflow reads it from here
+const APP_VERSION = '0.9.0';   // bump with each release; the deploy workflow reads it from here
 const BUILD = /*BUILD_INFO*/null;   // filled in by .github/build-info.mjs when GitHub Actions deploys
 const shortCommit = c => /^[0-9a-f]{7,40}$/.test(c) ? c.slice(0, 7) : c;
 const WD = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
